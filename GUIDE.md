@@ -30,7 +30,7 @@ How to install ezCLI, launch sessions, and use every part of the window.
 ## Install
 
 Grab the latest `ezCLI_x.y.z_x64_en-US.msi` from the
-[Releases page](https://github.com/Aryansingh0783/ezCLI/releases) and double-click.
+[Releases page](https://github.com/Aryansingh0783/Loop/releases) and double-click.
 Windows 11 ships with the WebView2 runtime the installer needs. On Windows 10 the
 installer silently fetches it from Microsoft the first time it runs.
 
@@ -362,7 +362,7 @@ cargo install tauri-cli --version "^2.0"
 Then clone and build:
 
 ```bash
-git clone https://github.com/Aryansingh0783/ezCLI.git
+git clone https://github.com/Aryansingh0783/Loop.git
 cd ezCLI
 npm ci                 # once: build and test tooling (Vite, TypeScript, Vitest); the app ships no Node
 cargo tauri dev        # live window, Rust rebuilds on save

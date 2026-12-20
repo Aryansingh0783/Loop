@@ -25,7 +25,7 @@ The root filesystem is writable and pacman works directly. Run:
 
 ```bash
 sudo pacman -S --needed --noconfirm base-devel git
-git clone --depth 1 https://github.com/Aryansingh0783/ezCLI.git /tmp/ezcli-src
+git clone --depth 1 https://github.com/Aryansingh0783/Loop.git /tmp/ezcli-src
 cd /tmp/ezcli-src/packaging/arch
 makepkg -si --noconfirm
 ```
@@ -60,7 +60,7 @@ Distrobox or Nix.) Run:
 distrobox create --name ezcli-arch --image archlinux:latest
 distrobox enter ezcli-arch -- bash -c '
   sudo pacman -Syu --noconfirm base-devel git
-  git clone --depth 1 https://github.com/Aryansingh0783/ezCLI.git /tmp/ezcli-src
+  git clone --depth 1 https://github.com/Aryansingh0783/Loop.git /tmp/ezcli-src
   cd /tmp/ezcli-src/packaging/arch
   makepkg -si --noconfirm
 '
@@ -92,7 +92,7 @@ ls ~/.local/share/applications/ | grep -i ezcli
   comment: update `pkgver`, reset `pkgrel=1`, and replace the first
   `sha256sums` entry with the value from that release's
   `ezCLI_<version>_amd64.deb.sha256` asset on the
-  [Releases page](https://github.com/Aryansingh0783/ezCLI/releases).
+  [Releases page](https://github.com/Aryansingh0783/Loop/releases).
 - **Never** create accounts (AUR, GitHub, etc.), enter real credentials, or
   install software from anywhere other than this repo's own GitHub Releases
   on the user's behalf while doing this.

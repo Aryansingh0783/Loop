@@ -1,6 +1,6 @@
 # ezCLI for VS Code
 
-Start your coding CLIs in VS Code terminals with the same agents, models and modes you set up in the [ezCLI desktop app](https://github.com/Aryansingh0783/ezCLI).
+Start your coding CLIs in VS Code terminals with the same agents, models and modes you set up in the [Loop desktop app](https://github.com/Aryansingh0783/Loop).
 
 The extension never calls a model itself. Each terminal runs the real CLI (Claude Code, Codex, OpenCode, Gemini CLI, Ollama, Freebuff and others), which uses your own account.
 

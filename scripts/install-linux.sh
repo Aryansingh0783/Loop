@@ -3,7 +3,7 @@
 # (Wayland or X11), the desktop (KDE, Hyprland, GNOME...) and the GPU (NVIDIA or not), says what it
 # found, and installs the way that fits.
 #
-#   curl -fsSL https://raw.githubusercontent.com/Aryansingh0783/ezCLI/main/scripts/install-linux.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Aryansingh0783/Loop/main/scripts/install-linux.sh | bash
 #   ./install-linux.sh --dry-run     # show the plan, change nothing
 #
 # Arch family (Arch, CachyOS, Manjaro, EndeavourOS...): builds the pacman package from packaging/arch.
@@ -12,7 +12,7 @@
 # Every download is checked against the SHA-256 published next to it on the Releases page.
 set -euo pipefail
 
-REPO="Aryansingh0783/ezCLI"
+REPO="Aryansingh0783/Loop"
 DRY=0
 [ "${1:-}" = "--dry-run" ] && DRY=1
 

@@ -9,7 +9,7 @@
 # Loop_<version>_amd64.deb.sha256 asset on the release page. Then run
 # `makepkg --printsrcinfo > .SRCINFO` again before publishing.
 pkgname=ezcli-bin
-pkgver=5.17.0
+pkgver=5.17.2
 pkgrel=1
 pkgdesc="A desktop window for coding CLIs: Claude Code, Codex, OpenCode, Gemini, Ollama and more"
 arch=('x86_64')
@@ -28,7 +28,7 @@ source=(
   "LICENSE::https://raw.githubusercontent.com/Aryansingh0783/Loop/v${pkgver}/LICENSE"
 )
 sha256sums=(
-  '28c28f6356507465de68db6feadfb2e7144576ebd5a54df29610be037b4c83ba'
+  '5173d5399573d2d1e8b91159feffca5ecaf14a4e6b347b3ee843521bf9a29375'
   '5e5d3e0401dec4d090df4e2e337f3c4c353786298d2b32e5ec1d8d210935c4d9'
 )
 # .deb is an ar archive of nested tarballs; makepkg has no built-in

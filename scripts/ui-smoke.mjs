@@ -378,7 +378,7 @@ if (direct) (async () => {
       return { pillText, fits, tabOn, bars, items };
     });
     if (process.env.SMOKE_DEBUG) console.log("head", JSON.stringify(head));
-    if (!/^\d+% context$/.test(head.pillText) || !head.fits || !head.tabOn || head.bars < 2 || !head.items.includes('Restart') || !head.items.includes('Stop')) problems.push(`session header: ${JSON.stringify(head)}`);
+    if (head.pillText !== '61% context' || !head.fits || !head.tabOn || head.bars < 2 || !head.items.includes('Restart') || !head.items.includes('Stop')) problems.push(`session header: ${JSON.stringify(head)}`);
     await page.close();
   }
   await browser.close();

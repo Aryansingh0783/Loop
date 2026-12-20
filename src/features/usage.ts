@@ -87,7 +87,10 @@ const Usage2 = (() => {
       s.usageAt = Date.now();
       try {
         const u = await invoke('session_usage', { agentId: s.agentId, sessionId: s.providerSessionId });
-        if (u) s.liveUsage = u;
+        if (u) {
+          s.liveUsage = u;
+          s.liveUsageOkAt = Date.now();
+        }
       } catch {
         /* keep the last reading */
       }

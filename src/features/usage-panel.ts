@@ -5,13 +5,20 @@
  *
  * The numbers are the ones meters.ts already reads from each CLI's own files; nothing new is measured or sent
  * anywhere. The pill shows only when the CLI reports a context size (a guess lives in the message box ring). */
-import { $, active, hooks, openMenu, prefs, savePrefs, state } from '../app';
+import { $, active, hooks, openInMenu, openMenu, prefs, savePrefs, state } from '../app';
 import { everyWhileVisible } from '../core/timers';
 import { explorerTabs, renderExplorer, setExplorerOpen } from './explorer';
 import { readUsage, showAllAgents, usageHtml } from './meters';
 
 const R = 7;
 const C = 2 * Math.PI * R;
+
+/** A reading the CLI stopped refreshing (its file went missing, the call keeps failing) is not shown as current. */
+const STALE_MS = 2 * 60 * 1000;
+const isStale = (s: object) => {
+  const at = (s as { liveUsageOkAt?: number }).liveUsageOkAt;
+  return Boolean(at) && Date.now() - (at as number) > STALE_MS;
+};
 
 let pill: HTMLButtonElement;
 let tab: HTMLButtonElement;
@@ -32,7 +39,8 @@ function drawPanel() {
     box.innerHTML = '<div class="explorer-empty"><b>No running session</b>Start a chat and its context window and plan limits appear here.</div>';
     return;
   }
-  box.innerHTML = `<div class="usage-panel">${usageHtml(s)}</div>`;
+  const old = isStale(s) ? '<p class="meter-note">The last reading is more than two minutes old, so these numbers may be out of date.</p>' : '';
+  box.innerHTML = `<div class="usage-panel">${old}${usageHtml(s)}</div>`;
 }
 
 /** Redraw the panel in place without losing its scroll position. */
@@ -50,7 +58,7 @@ let drawn = '';
 function drawPill() {
   if (!pill) return;
   const s = active();
-  const d = s && s.status === 'running' ? readUsage(s) : null;
+  const d = s && s.status === 'running' && !isStale(s) ? readUsage(s) : null;
   const pct = d && d.real && d.ctxPct != null ? Math.round(d.ctxPct) : null;
   if (pill.hidden !== (pct == null)) pill.hidden = pct == null;
   if (pct == null) return;
@@ -79,6 +87,7 @@ const ACTIONS: { id: string; label: string; hint?: string; danger?: boolean }[] 
 ];
 
 function openActions(anchor: HTMLElement) {
+  const sid = active() ? active().id : '';
   const items = ACTIONS.map((a) => ({ a, el: $(a.id) as HTMLButtonElement | null }))
     .filter(({ el }) => el && !el.hidden)
     .map(({ a, el }) => ({
@@ -86,8 +95,16 @@ function openActions(anchor: HTMLElement) {
       hint: a.hint,
       danger: a.danger,
       disabled: Boolean(el && el.disabled),
-      // after the menu has closed, so a menu that opens from the target is not closed by the same click
-      run: () => setTimeout(() => el && el.click(), 0)
+      // after the menu has closed, so a menu that opens from the target is not closed by the same click.
+      // The real buttons act on whichever session is active then, so a change of session since the menu opened,
+      // or a button that has since been disabled (Stop after the process exited), does nothing rather than the wrong thing.
+      run: () =>
+        setTimeout(() => {
+          const now = active();
+          if (!el || el.disabled || !now || now.id !== sid) return;
+          if (a.id === 'openInMenu') openInMenu(anchor, now.cwd);
+          else el.click();
+        }, 0)
     }));
   if (!items.length) return;
   openMenu(anchor, { items });

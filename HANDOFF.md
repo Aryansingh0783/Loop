@@ -218,9 +218,9 @@ straight to the PTY, nothing is injected, no model call originates from ezCLI
 itself. UI is modeled on the Freebuff desktop shell (near-black chrome, lime
 brand accent).
 
-- **Repo:** https://github.com/Aryansingh0783/ezCLI  (owner: Aryansingh0783)
+- **Repo:** https://github.com/Aryansingh0783/Loop  (owner: Aryansingh0783)
 - **Local path:** `F:\WORK\cli-gui`
-- **Shipped:** [v1.2.1](https://github.com/Aryansingh0783/ezCLI/releases/tag/v1.2.1)
+- **Shipped:** [v1.2.1](https://github.com/Aryansingh0783/Loop/releases/tag/v1.2.1)
   — `ezCLI_1.2.1_x64_en-US.msi` (2,076,672 bytes)
 
 ## 1. Architecture (as of v1.2.1)
@@ -910,7 +910,7 @@ did not.
   `EZCLI_OLLAMA_TEST_MODEL` alias.
 
 **Distribution note — v1.2.1 is live (2026-10-15).** GitHub Actions run
-[`38779517478`](https://github.com/Aryansingh0783/ezCLI/actions/runs/38779517478)
+[`38779517478`](https://github.com/Aryansingh0783/Loop/actions/runs/38779517478)
 completed successfully for annotated tag `v1.2.1` at `715efa8`; it built,
 uploaded, and attached exactly `ezCLI_1.2.1_x64_en-US.msi` (2,076,672 bytes,
 SHA-256 `e31997ce1b4ff4ef4d1bdca679330952b1d31073ad0c289fb563b47d73f65839`).

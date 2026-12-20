@@ -1675,7 +1675,8 @@ body.resizing-pane .xterm {
   padding: 0 22px 12px;
 }
 .onboarding-scroll {
-  flex: 1;
+  /* auto, not 0: WebKitGTK sizes the fit-content dialog from the basis, and a 0 basis collapsed this part */
+  flex: 1 1 auto;
   min-height: 0;
   padding: 0 22px 4px;
   overflow-y: auto;

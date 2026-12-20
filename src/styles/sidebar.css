@@ -32,13 +32,13 @@
 
 /* a destination: icon, then its name */
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-btn {
-  width: 100%; height: 40px; min-height: 40px; padding: 0 12px; gap: 12px; flex: none; box-sizing: border-box;
+  width: 100%; height: 40px; min-height: 40px; padding: 0 var(--sp-3); gap: var(--sp-3); flex: none; box-sizing: border-box;
   flex-direction: row; align-items: center; justify-content: flex-start; text-align: left;
-  border-radius: var(--h-r-card); background: transparent; color: var(--muted); font-size: 14px; font-weight: 500;
+  border-radius: var(--h-r-card); background: transparent; color: var(--muted); font-size: var(--fs-md); font-weight: 500;
   transition: background var(--h-fast), color var(--h-fast);
 }
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-btn svg { width: 18px; height: 18px; padding: 0; flex: none; color: inherit; }
-:root:root:root[data-palette^='hermes'] .rail-icons .rail-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+:root:root:root[data-palette^='hermes'] .rail-icons .rail-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); }
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-btn:hover { background: var(--h-ink-7); color: var(--text); }
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-btn:is(.on, .active, [aria-pressed='true']) { background: var(--h-ink-10); color: var(--text); }
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-foot { height: 32px; min-height: 32px; }
@@ -57,23 +57,17 @@
 :root:root:root[data-palette^='hermes'] .rail-wordmark { display: flex; align-items: flex-start; gap: 8px; padding: 0 4px 16px; }
 :root:root:root[data-palette^='hermes'] .rail-wordmark-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 :root:root:root[data-palette^='hermes'] .rail-wordmark-name {
-  font-family: var(--h-display); font-weight: 300; font-size: 30px; line-height: 1.05; letter-spacing: -1px; color: var(--text);
+  font-family: var(--h-sans); font-weight: 600; font-size: var(--fs-xl); line-height: 1.1; color: var(--text);
 }
-:root:root:root[data-palette^='hermes'] .rail-wordmark-sub {
-  font-family: var(--h-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
-}
+:root:root:root[data-palette^='hermes'] .rail-wordmark-sub { display: none; }
 
 /* New chat: Hermes' "New Session" slab with its keycap */
 :root:root:root[data-palette^='hermes'] .rail-new {
-  height: 42px; min-height: 42px; padding: 0 12px; gap: 10px; border-radius: var(--h-r-card); border: 0;
+  height: 38px; min-height: 38px; padding: 0 var(--sp-3); gap: var(--sp-2); white-space: nowrap; border-radius: var(--h-r-card); border: 0;
   background: var(--h-slab); color: var(--text); font-weight: 500; justify-content: flex-start; margin-bottom: 6px;
 }
 :root:root:root[data-palette^='hermes'] .rail-new:hover { background: color-mix(in srgb, var(--h-base) 8%, var(--h-slab)); }
 :root:root:root[data-palette^='hermes'] .rail-new > svg { color: var(--text); }
-:root:root:root[data-palette^='hermes'] .rail-new::after {
-  content: 'Ctrl Alt N'; margin-left: auto; font-family: var(--h-mono); font-size: 11px; padding: 2px 6px;
-  border-radius: var(--h-r-chip); background: var(--h-ink-4); box-shadow: inset 0 0 0 1px var(--h-ink-14); color: var(--muted);
-}
 :root:root:root[data-palette^='hermes'] .rail-search-btn { border-radius: var(--h-r-control); height: 34px; color: var(--muted) !important; }
 :root:root:root[data-palette^='hermes'] .rail-search-in {
   border-radius: var(--h-r-control); background: var(--h-ink-4); border: 1px solid var(--h-ink-14); color: var(--text);
@@ -81,7 +75,7 @@
 
 /* projects and sessions: rows, not boxes */
 :root:root:root[data-palette^='hermes'] .rail-panel :is(.space, .rail-session, .rail-add) {
-  border-radius: var(--h-r-card); min-height: 38px; height: auto; padding: 8px 12px; box-shadow: none; font-size: 14px;
+  border-radius: var(--h-r-card); min-height: 36px; height: auto; padding: var(--sp-2) var(--sp-3); box-shadow: none; font-size: var(--fs-md);
 }
 :root:root:root[data-palette^='hermes'] .rail-panel .space.active {
   background: linear-gradient(135deg, var(--h-agent-from), var(--h-agent-to));
@@ -98,7 +92,7 @@
 }
 :root:root:root[data-palette^='hermes'] .rail-panel .rail-session { padding-left: 16px; }
 :root:root:root[data-palette^='hermes'] .rail-sessions-head {
-  font-family: var(--h-sans); font-size: 13px; letter-spacing: 0.01em; text-transform: none; color: var(--muted); padding: 12px 6px 6px;
+  font-family: var(--h-sans); font-size: var(--fs-sm); letter-spacing: 0; text-transform: none; color: var(--muted); padding: 12px 6px 6px;
 }
 :root:root:root[data-palette^='hermes'] .rail-panel .rail-add { border: 0; color: var(--muted) !important; background: transparent; }
 :root:root:root[data-palette^='hermes'] .rail-panel .rail-add:hover { background: var(--h-ink-7); }
@@ -130,23 +124,22 @@
  * picker under the home composer and the folder crumbs are hidden. New chats still run in the last folder. */
 :root:root:root[data-palette^='hermes'][data-layout] :is(#spaces, #spaceAdd, #homeProject, #headCrumb, #stCwd) { display: none !important; }
 /* Search sits beside the wordmark as an icon, and opens into a field under New chat. */
-:root:root:root[data-palette^='hermes'][data-layout] .rail-wordmark { padding: 0 48px 20px 4px; }
+:root:root:root[data-palette^='hermes'][data-layout] .rail-wordmark { padding: 2px 44px var(--sp-4) var(--sp-1); }
 :root:root:root[data-palette^='hermes'][data-layout] .rail-wordmark-name {
-  display: flex; align-items: center; gap: 11px; font-family: var(--h-sans); font-weight: 500; font-size: 31px;
-  letter-spacing: -0.6px; line-height: 1;
+  display: flex; align-items: center; gap: var(--sp-2); font-family: var(--h-sans); font-weight: 600; font-size: var(--fs-2xl);
+  letter-spacing: -0.02em; line-height: 1;
 }
 /* the Loop lockup: the linked rings, then "loop" in lower case, as on the brand sheet */
-:root:root:root[data-palette^='hermes'][data-layout] .rail-wordmark-name .loop-mark { width: 39px; height: 26px; flex: none; color: var(--text); }
-:root:root:root[data-palette^='hermes'][data-layout] .rail-wordmark-sub { margin-top: 6px; }
-:root:root:root[data-palette^='hermes'][data-layout] .rail-search:not(.open) { position: absolute; top: 24px; right: 14px; }
+:root:root:root[data-palette^='hermes'][data-layout] .rail-wordmark-name .loop-mark { width: 30px; height: 20px; flex: none; color: var(--text); }
+:root:root:root[data-palette^='hermes'][data-layout] .rail-search:not(.open) { position: absolute; top: 20px; right: 14px; }
 :root:root:root[data-palette^='hermes'][data-layout] .rail-search:not(.open) .rail-search-btn {
   width: 34px; height: 34px; min-height: 34px; padding: 0; justify-content: center; background: var(--h-ink-5);
 }
 :root:root:root[data-palette^='hermes'][data-layout] .rail-search:not(.open) .rail-search-btn > span { display: none; }
-:root:root:root[data-palette^='hermes'][data-layout] .rail-new { margin-bottom: 14px; }
+:root:root:root[data-palette^='hermes'][data-layout] .rail-new { margin-bottom: var(--sp-3); }
 
-/* Chat rows: a status dot, the title in medium weight and the time on the right, 44px tall. */
-:root:root:root[data-palette^='hermes'][data-layout] .rail-panel .rail-session { min-height: 44px; padding: 10px 14px 10px 18px; gap: 12px; }
-:root:root:root[data-palette^='hermes'][data-layout] .rail-panel .rail-session-title { font-weight: 500; font-size: 14.5px; }
-:root:root:root[data-palette^='hermes'][data-layout] .rail-panel .rail-session-meta { font-size: 13px; color: var(--muted); }
-:root:root:root[data-palette^='hermes'][data-layout] .rail-sessions-head { font-size: 14.5px; padding: 6px 12px 8px; }
+/* Chat rows: the title in medium weight and the time on the right, 40px tall. */
+:root:root:root[data-palette^='hermes'][data-layout] .rail-panel .rail-session { min-height: 40px; padding: var(--sp-2) var(--sp-3); gap: var(--sp-3); }
+:root:root:root[data-palette^='hermes'][data-layout] .rail-panel .rail-session-title { font-weight: 500; font-size: var(--fs-md); }
+:root:root:root[data-palette^='hermes'][data-layout] .rail-panel .rail-session-meta { font-size: var(--fs-xs); color: var(--muted); }
+:root:root:root[data-palette^='hermes'][data-layout] .rail-sessions-head { font-size: var(--fs-sm); font-weight: 600; padding: var(--sp-2) var(--sp-3) var(--sp-1); }

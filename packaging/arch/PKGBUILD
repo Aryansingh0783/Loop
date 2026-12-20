@@ -13,7 +13,7 @@ pkgver=5.16.1
 pkgrel=1
 pkgdesc="A desktop window for coding CLIs: Claude Code, Codex, OpenCode, Gemini, Ollama and more"
 arch=('x86_64')
-url="https://github.com/Aryansingh0783/ezCLI"
+url="https://github.com/Aryansingh0783/Loop"
 license=('MIT')
 # Verified against the real upstream .deb's own dependency list (dpkg-deb
 # -f control Depends), then confirmed by actually running the extracted
@@ -24,8 +24,8 @@ provides=('ezcli')
 conflicts=('ezcli')
 options=('!strip' '!debug')  # the upstream binary is already stripped
 source=(
-  "https://github.com/Aryansingh0783/ezCLI/releases/download/v${pkgver}/Loop_${pkgver}_amd64.deb"
-  "LICENSE::https://raw.githubusercontent.com/Aryansingh0783/ezCLI/v${pkgver}/LICENSE"
+  "https://github.com/Aryansingh0783/Loop/releases/download/v${pkgver}/Loop_${pkgver}_amd64.deb"
+  "LICENSE::https://raw.githubusercontent.com/Aryansingh0783/Loop/v${pkgver}/LICENSE"
 )
 sha256sums=(
   '82f0e408cfd766f7d957516e986cacc12299d9c69e9e453b3fd66e5a30433cee'

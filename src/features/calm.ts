@@ -275,7 +275,7 @@ const ProjectInstructions = {
 registerCommand({ group: 'Workspace', label: 'Project instructions…', hint: 'edit CLAUDE.md / AGENTS.md', run: () => ProjectInstructions.open() });
 
 hooks.boot.push(() => {
-  const brain = $('brainBtn');
+  const brain = $('settingsBtn');
   if (!brain) return;
   const b = document.createElement('button');
   b.type = 'button';

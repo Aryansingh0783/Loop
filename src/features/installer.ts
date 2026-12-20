@@ -11,7 +11,7 @@ import { everyWhileVisible } from '../core/timers';
 
 export const Installer = (() => {
   let sheet = null;
-  let current = null; // { agentId, label, unlisten }
+  let current = null; // { agentId, label, unlisten, then }
   let busy = false;
 
   function render(state_) {
@@ -67,6 +67,8 @@ export const Installer = (() => {
       await reloadAgents();
       if (typeof renderOnboarding === 'function' && $('onboardingSheet') && $('onboardingSheet').open) renderOnboarding();
       sheet.close();
+      // started from a chat's Start button: carry on with that chat
+      if (current.then) current.then();
     } else if (done && done.cancelled) {
       toast(`Install stopped.`);
     } else if (done && done.timedOut) {
@@ -81,14 +83,15 @@ export const Installer = (() => {
     invoke('cancel_install', { agentId: current.agentId }).catch(() => {});
   }
 
-  /** `auto` skips the confirm step: the click that called it (Settings' "Add Hermes Agent") was the consent. */
-  function open(agentId, opts: { auto?: boolean } = {}) {
+  /** `auto` skips the confirm step: the click that called it (Settings' "Add Hermes Agent") was the consent.
+   *  `then` runs once the agent is installed (the chat that asked for it starts). */
+  function open(agentId, opts: { auto?: boolean; then?: () => void } = {}) {
     const a = agent(agentId);
     if (!a || !a.install) {
       toast(a ? `No install command is configured for ${a.label}.` : 'Unknown agent.', 'error');
       return;
     }
-    current = { agentId, label: a.label, install: a.install, unlisten: null };
+    current = { agentId, label: a.label, install: a.install, unlisten: null, then: opts.then };
     if (!sheet) {
       sheet = document.createElement('dialog');
       sheet.className = 'sheet install-sheet';
@@ -98,12 +101,13 @@ export const Installer = (() => {
         <div class="row-actions">
           <span class="grow"></span>
           <button class="btn quiet" data-stop hidden>Stop</button>
-          <form method="dialog"><button class="btn">Close</button></form>
+          <button class="btn" type="button" data-close>Close</button>
           <button class="btn primary" data-run>Run this command</button>
         </div>`;
       document.body.appendChild(sheet);
       sheet.querySelector('[data-run]').addEventListener('click', run);
       sheet.querySelector('[data-stop]').addEventListener('click', stop);
+      sheet.querySelector('[data-close]').addEventListener('click', () => sheet.close());
       sheet.addEventListener('close', () => {
         if (current && current.unlisten) safe(current.unlisten);
       });

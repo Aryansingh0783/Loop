@@ -36,9 +36,9 @@
   --tk-floating: #0d0d1e;
   --tk-surface-2: color-mix(in srgb, #fff 5%, var(--tk-stage));
   --tk-raised: color-mix(in srgb, #fff 9%, var(--tk-stage));
-  --tk-accent: #0000f2;
+  --tk-accent: #4c5bd4;
   --tk-on-accent: #f2f2f2;
-  --tk-brand-ink: #8585ff;
+  --tk-brand-ink: #9aa4ff;
   --tk-online: color-mix(in srgb, #00f279 60%, transparent);
   --tk-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
 }
@@ -58,9 +58,9 @@
   --tk-floating: #ffffff;
   --tk-surface-2: #f6f6fa;
   --tk-raised: #ffffff;
-  --tk-accent: #0000f2;
+  --tk-accent: #4c5bd4;
   --tk-on-accent: #f2f2f2;
-  --tk-brand-ink: #0000f2;
+  --tk-brand-ink: #3b48b8;
   --tk-online: #0f6d4a;
   --tk-shadow: 0 12px 36px rgb(18 20 38 / 0.14);
 }

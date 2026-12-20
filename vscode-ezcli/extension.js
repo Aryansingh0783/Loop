@@ -29,7 +29,7 @@ function agentsOrExplain() {
   vscode.window.showWarningMessage(
     'ezCLI has no agent list yet. Install the ezCLI desktop app and open it once, which writes ~/.ezcli/agents.json.',
     'Get ezCLI'
-  ).then((pick) => pick && vscode.env.openExternal(vscode.Uri.parse('https://github.com/Aryansingh0783/ezCLI/releases/latest')));
+  ).then((pick) => pick && vscode.env.openExternal(vscode.Uri.parse('https://github.com/Aryansingh0783/Loop/releases/latest')));
   return null;
 }
 
@@ -127,7 +127,7 @@ function openInApp(uri) {
   const exe = appPath();
   if (!exe) {
     vscode.window.showWarningMessage('ezCLI is not installed where this extension looks. Set "ezcli.appPath" in Settings, or install the app.', 'Get ezCLI')
-      .then((r) => r && vscode.env.openExternal(vscode.Uri.parse('https://github.com/Aryansingh0783/ezCLI/releases/latest')));
+      .then((r) => r && vscode.env.openExternal(vscode.Uri.parse('https://github.com/Aryansingh0783/Loop/releases/latest')));
     return;
   }
   // A running ezCLI receives the folder through its single-instance hand-off.

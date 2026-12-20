@@ -17,6 +17,7 @@ import type { Session } from './stores/app';
 import * as Usage from './lib/usage-parser';
 import { isContinuationMode, freshModeId, modelSwitchPlan } from './lib/session-routing';
 import { echoKey } from './core/echo';
+import { fitZoom, totalZoom } from './core/uiscale';
 import { __set_renderChanges, applyExplorerWidth, changeKind, explorerRoot, refreshGit, renderChanges, renderExplorer, setExplorerOpen, startExplorerResize, toggleDir } from './features/explorer';
 
 export { invoke, listen };
@@ -84,11 +85,11 @@ function loadPrefs() {
   }
 }
 export const prefs = loadPrefs();
-// The Hermes look is the default. A window that saved another look before it shipped switches once;
-// Settings > Theme still offers every other palette.
-if (!prefs.hermesLook) {
+// Loop has three looks (Hermes, Black, Light). A window that saved one of the palettes removed in 5.17
+// moves to Hermes.
+if (!prefs.hermesLook || !['hermes', 'hermes-black', 'hermes-light'].includes(prefs.palette)) {
   prefs.hermesLook = true;
-  if (!String(prefs.palette || '').startsWith('hermes')) {
+  {
     prefs.theme = 'dark';
     prefs.palette = 'hermes';
     prefs.accent = 'hermes';
@@ -140,7 +141,7 @@ const TERM_LINES = { compact: 1.15, comfortable: 1.35, relaxed: 1.55 };
  *   glass  a translucent, blurred dark pane
  *   solid  an opaque dark pane
  *  Transparency needs the HTML renderer; the GPU renderer always draws solid. */
-const termLook = () => (prefs.gpu === true ? 'solid' : prefs.termLook || (prefs.termGlass === false ? 'solid' : 'clear'));
+const termLook = () => (prefs.gpu === true || prefs.termLook === 'solid' || (!prefs.termLook && prefs.termGlass === false) ? 'solid' : 'clear');
 
 function cssRgb(value, fallback) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(value).trim());
@@ -162,7 +163,7 @@ function syncTermBackground() {
     ? { ...TERM_LIGHT, background: `rgba(${cssRgb(panel, '255, 255, 255')}, 0)`, cursorAccent: panel }
     : TERM_THEMES.dark;
   const root = document.documentElement.dataset;
-  root.termGlass = look === 'glass' ? 'on' : look === 'clear' ? 'clear' : 'off';
+  root.termGlass = look === 'clear' ? 'clear' : 'off';
 }
 
 export { SCROLLBACK_CHOICES };
@@ -312,21 +313,19 @@ export const resolvedTheme = () => (prefs.theme === 'system' ? (systemDark.match
 /** Palettes are either light or dark. The Light / Dark / Match system switch is a mode, and a
  *  palette from the other mode would leave light text on a white window (or the reverse), so
  *  the matching palette is used instead. The saved choice is kept and returns with its mode. */
-const DARK_PALETTES = new Set(['midnight', 'nebula', 'ocean', 'claude-dark', 'hermes', 'hermes-black']);
+const PALETTES = ['hermes', 'hermes-black', 'hermes-light'];
 function effectivePalette() {
-  const p = prefs.palette || 'hermes';
-  const dark = DARK_PALETTES.has(p);
+  const p = PALETTES.includes(prefs.palette) ? prefs.palette : 'hermes';
   const t = resolvedTheme();
-  if (t === 'dark' && !dark) return p === 'claude' ? 'claude-dark' : p === 'hermes-light' ? 'hermes' : 'midnight';
-  if (t === 'light' && dark) return p === 'claude-dark' ? 'claude' : p.startsWith('hermes') ? 'hermes-light' : 'daylight';
-  return p;
+  if (t === 'light') return 'hermes-light';
+  return p === 'hermes-light' ? 'hermes' : p;
 }
 
 export function applyTheme() {
   const t = resolvedTheme();
   document.documentElement.dataset.theme = t;
   document.documentElement.dataset.palette = effectivePalette();
-  document.documentElement.dataset.layout = prefs.calm === false ? 'dashboard' : 'calm';
+  document.documentElement.dataset.layout = 'calm';
   syncTermBackground();
   for (const s of state.sessions) s.term.options.theme = TERM_THEMES[t];
   document.querySelectorAll('[data-theme-opt]').forEach((b) => {
@@ -367,7 +366,7 @@ import { agentOnlyMenu, chooseAgent, closeMenu, effortMenu, modeMenu, modelMenu,
  * the core. Each handler runs in isolation: one failing feature never breaks
  * the session plumbing. */
 
-export const hooks = { boot: [], output: [], idle: [], exit: [], launched: [], closing: [], tabs: [], view: [], shortcut: [], sent: [] };
+export const hooks = { boot: [], output: [], idle: [], exit: [], launched: [], closing: [], tabs: [], view: [], shortcut: [], sent: [], zoom: [] };
 function emit(name, ...args) {
   for (const fn of hooks[name] || []) {
     try {
@@ -708,6 +707,20 @@ async function boot() {
 
   applyTheme();
   applyZoom();
+  measureAutoZoom();
+  // moving to another monitor, or changing its scale, re-measures
+  try {
+    let t = 0;
+    const again = () => {
+      clearTimeout(t);
+      t = window.setTimeout(measureAutoZoom, 500);
+    };
+    const w = T.window.getCurrentWindow();
+    w.onScaleChanged(again);
+    w.onMoved(again);
+  } catch {
+    /* no window events outside the app */
+  }
   applyExplorerWidth();
   // 5.14 opened the files panel for everyone once; put it back the way it was for those people, once
   if (prefs.filesBeside) {
@@ -1095,7 +1108,7 @@ export async function createSession(agentId, opts: NewSessionOptions = {}) {
       return null;
     }
     if (a.id === 'hermes' && typeof late.Installer !== 'undefined') {
-      late.Installer.open(a.id);
+      late.Installer.open(a.id, { then: () => void createSession(agentId, opts) });
       return null;
     }
     notInstalledToast(a);
@@ -1289,7 +1302,6 @@ export async function launch(s) {
     s.cwd = r.cwd;
     s.pcControl = Boolean(r.pcControl);
     s.connectorsActive = r.connectorsActive || [];
-    if (typeof late.Graphify !== 'undefined') late.Graphify.auto(s.cwd);
     if (s.pendingPrompt) {
       // If the CLI never goes quiet, deliver the first message anyway.
       setTimeout(() => deliverPending(s), 10000);
@@ -1747,12 +1759,9 @@ function homeGreeting() {
 export function renderHome() {
   const sp = space();
   const a = agent(prefs.agentId);
-  const hour = new Date().getHours();
-  const hello = hour < 5 ? 'Working late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  const calm = prefs.calm !== false;
-  $('homeTitle').textContent = calm ? homeGreeting() : 'Overview';
-  $('homeGreeting').textContent = calm ? today : `${hello} · ${today}`;
+  $('homeTitle').textContent = homeGreeting();
+  $('homeGreeting').textContent = today;
   $('homeProjectLabel').textContent = sp ? sp.name : 'Choose a folder';
   const projEl = $('homeProject');
   if (projEl) projEl.title = sp ? sp.path : 'Choose a folder';
@@ -2342,13 +2351,16 @@ export function sendText(s, text, shown?, opts?) {
 function stillInInput(s, head) {
   // Only the last prompt line counts: earlier ones are the CLI echoing messages already sent.
   const b = s.term.buffer.active;
-  for (let i = b.length - 1; i >= Math.max(0, b.length - 8); i--) {
+  // Start at the last row with text: a CLI that draws its input near the top (Hermes) leaves empty rows below it.
+  let last = b.length - 1;
+  while (last > 0 && !(b.getLine(last)?.translateToString(true).trim())) last--;
+  for (let i = last; i >= Math.max(0, last - 8); i--) {
     const line = b.getLine(i);
     if (!line) continue;
     const raw = line.translateToString(true);
     const t = raw.replace(/\s+/g, ' ');
     // A prompt sign ("> text") or the left edge of a boxed input ("│  text", "┃  text").
-    const boxed = /^s*[│┃║]s+(S.*)$/.exec(t);
+    const boxed = /^\s*[│┃║]\s+(\S.*)$/.exec(t);
     const at = boxed ? t.length - boxed[1].length - 2 : t.search(/[>❯›] /);
     if (at < 0) continue;
     if (boxed) {
@@ -2357,7 +2369,7 @@ function stillInInput(s, head) {
       let below = false;
       for (let j = i + 1; j < b.length && j <= i + 3; j++) {
         const nx = b.getLine(j);
-        if (nx && /^s*[╰└╹▀]/.test(nx.translateToString(true))) below = true;
+        if (nx && /^\s*[╰└╹▀]/.test(nx.translateToString(true))) below = true;
       }
       if (!below) continue;
       const col = raw.indexOf(head.slice(0, 8));
@@ -2676,20 +2688,51 @@ export function openUrl(url) {
 
 /* ---------------------------------------------------------- zoom and fonts */
 
+/** The automatic part of the interface size (core/uiscale.ts), measured for the monitor the window is on. */
+let autoZoom = 1;
+export const interfaceZoom = () => totalZoom(autoZoom, prefs.zoom);
 function applyZoom() {
   try {
-    T.webview.getCurrentWebview().setZoom(prefs.zoom);
+    T.webview.getCurrentWebview().setZoom(interfaceZoom());
   } catch {
     /* older runtime without webview zoom */
   }
+  document.documentElement.style.setProperty('--ui-zoom', String(interfaceZoom()));
   setTimeout(fitActive, 60);
+  hooks.zoom.forEach((f) => f());
+}
+async function measureAutoZoom() {
+  let w = 0;
+  let h = 0;
+  try {
+    const m = await T.window.currentMonitor();
+    if (m && m.scaleFactor) {
+      const area = m.workArea && m.workArea.size ? m.workArea.size : m.size;
+      w = area.width / m.scaleFactor;
+      h = area.height / m.scaleFactor;
+    }
+  } catch {
+    /* no window API (tests, a browser): use the screen */
+  }
+  if (!w) {
+    const z = interfaceZoom();
+    w = window.screen.availWidth * z;
+    h = window.screen.availHeight * z;
+  }
+  const text = await invoke('ui_text_scale').catch(() => 1);
+  const next = fitZoom(w, h, Number(text) || 1);
+  if (next !== autoZoom) {
+    autoZoom = next;
+    applyZoom();
+  }
 }
 function zoomBy(d) {
   prefs.zoom = d === 0 ? 1 : Math.min(2, Math.max(0.6, Math.round((prefs.zoom + d) * 10) / 10));
   savePrefs();
   applyZoom();
-  toast(`Zoom ${Math.round(prefs.zoom * 100)}%`);
+  toast(d === 0 ? `Interface size: automatic (${Math.round(interfaceZoom() * 100)}%)` : `Interface size ${Math.round(interfaceZoom() * 100)}%`);
 }
+export { zoomBy };
 function setFontSize(n) {
   prefs.fontSize = Math.min(24, Math.max(9, n));
   savePrefs();
@@ -3021,7 +3064,7 @@ function wire() {
     renderOnboarding();
     ($('onboardingSheet') as HTMLDialogElement).show();
   });
-  $('feedbackBtn').addEventListener('click', () => openUrl('https://github.com/Aryansingh0783/ezCLI/issues/new'));
+  $('feedbackBtn').addEventListener('click', () => openUrl('https://github.com/Aryansingh0783/Loop/issues/new'));
 
   // First-run setup is deliberately optional. Closing with Escape counts as
   // a dismissal so we never interrupt a returning user with the same dialog.
@@ -3066,6 +3109,15 @@ function wire() {
     })
   );
   systemDark.addEventListener('change', () => prefs.theme === 'system' && applyTheme());
+  $('uiDown').addEventListener('click', () => zoomBy(-0.1));
+  $('uiUp').addEventListener('click', () => zoomBy(0.1));
+  $('uiAuto').addEventListener('click', () => zoomBy(0));
+  const uiLabel = () => {
+    $('uiSizeLabel').textContent = `${Math.round(interfaceZoom() * 100)}%`;
+    $('uiAuto').hidden = prefs.zoom === 1;
+  };
+  hooks.zoom.push(uiLabel);
+  uiLabel();
   $('fontDown').addEventListener('click', () => setFontSize(prefs.fontSize - 1));
   $('fontUp').addEventListener('click', () => setFontSize(prefs.fontSize + 1));
   $('reloadAgents').addEventListener('click', reloadAgents);

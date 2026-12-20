@@ -110,11 +110,8 @@ export const Sessions = (() => {
 
   /** Continue `item` in `agentId` (default: the agent that ran it). */
   async function continueItem(item, agentId?) {
-    // A team chat reopens as the same team conversation.
-    if (item.agentId === 'team') {
-      if (sheet && sheet.open) sheet.close();
-      return late.Team.openSaved(item.id);
-    }
+    // Team chats were removed in 5.17; their saved history can still be read, not continued.
+    if (item.agentId === 'team') return toast('Team chats are no longer available, so this one cannot be continued.');
     const wanted = agentId || item.agentId;
     let a = agent(wanted);
     if (!a || !a.available) a = agent(prefs.agentId);

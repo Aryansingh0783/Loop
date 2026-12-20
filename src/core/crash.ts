@@ -83,6 +83,17 @@ export function appendLoadLog(log: string | undefined, chunk: string): string {
  *  the phrase is not mistaken for a load failure. */
 export function loadFailureNotice(agentId: string, exitCode: unknown, output: string | undefined): string | null {
   if (agentId !== 'gguf' || Number(exitCode) === 0 || !output) return null;
+  // a model type this build does not know: said outright, or as a missing "<arch>.context_length" key
+  const arch = output.match(/unknown model architecture: '([\w.-]+)'/)?.[1] ?? output.match(/key not found in model: ([\w-]+)\.context_length/)?.[1];
+  if (arch) {
+    return (
+      `llama.cpp could not load this file: it does not know the model type "${arch}", so the model never started.\n` +
+      'It is not a GPU or CPU setting problem. Try, in this order:\n' +
+      '  1. If the file name says LoRA or adapter, it is not a whole model: load its base model instead.\n' +
+      '  2. Models > llama.cpp > "Check for update", then "Update": a newer build may know this model type.\n' +
+      '  3. Otherwise this is an experimental or renamed model that standard llama.cpp cannot run: pick another file.'
+    );
+  }
   const m = output.match(/invalid ggml type (\d+)/);
   if (!m || !/failed to load model/.test(output)) return null;
   return (

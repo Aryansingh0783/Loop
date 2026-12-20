@@ -186,6 +186,113 @@ pub fn header_problem(path: &Path) -> Option<&'static str> {
     }
 }
 
+/// The few `general.*` facts read from a GGUF file's metadata.
+#[derive(Debug, Default, PartialEq)]
+struct Meta {
+    arch: Option<String>,
+    kind: Option<String>,
+}
+
+/// Read `general.architecture` and `general.type` from the metadata at the start of a GGUF (v2 or later) file.
+/// Reads at most 4 MiB and stops at the first key it cannot step over, so a huge or odd file costs little.
+fn read_meta(path: &Path) -> Option<Meta> {
+    use std::io::Read;
+    const LIMIT: u64 = 4 << 20;
+    let f = std::fs::File::open(path).ok()?;
+    let mut r = std::io::BufReader::new(f).take(LIMIT);
+    let mut b8 = [0u8; 8];
+    let mut b4 = [0u8; 4];
+    r.read_exact(&mut b8).ok()?;
+    if &b8[..4] != b"GGUF" || u32::from_le_bytes([b8[4], b8[5], b8[6], b8[7]]) < 2 {
+        return None;
+    }
+    r.read_exact(&mut b8).ok()?; // tensor count
+    r.read_exact(&mut b8).ok()?;
+    let kv = u64::from_le_bytes(b8);
+    let mut meta = Meta::default();
+    fn u64_of(r: &mut impl Read) -> Option<u64> {
+        let mut b = [0u8; 8];
+        r.read_exact(&mut b).ok()?;
+        Some(u64::from_le_bytes(b))
+    }
+    fn string(r: &mut impl Read) -> Option<String> {
+        let n = u64_of(r)?;
+        if n > 1 << 20 {
+            return None;
+        }
+        let mut v = vec![0u8; n as usize];
+        r.read_exact(&mut v).ok()?;
+        Some(String::from_utf8_lossy(&v).into_owned())
+    }
+    /// Step over one value of type `t`.
+    fn skip(r: &mut impl Read, t: u32) -> Option<()> {
+        let fixed = match t {
+            0 | 1 | 7 => 1,
+            2 | 3 => 2,
+            4..=6 => 4,
+            10..=12 => 8,
+            8 => {
+                string(r)?;
+                return Some(());
+            }
+            9 => {
+                let mut b = [0u8; 4];
+                r.read_exact(&mut b).ok()?;
+                let inner = u32::from_le_bytes(b);
+                let n = u64_of(r)?;
+                for _ in 0..n {
+                    skip(r, inner)?;
+                }
+                return Some(());
+            }
+            _ => return None,
+        };
+        std::io::copy(&mut r.take(fixed), &mut std::io::sink()).ok()?;
+        Some(())
+    }
+    for _ in 0..kv.min(4096) {
+        let Some(key) = string(&mut r) else { break };
+        if r.read_exact(&mut b4).is_err() {
+            break;
+        }
+        let t = u32::from_le_bytes(b4);
+        if t == 8 && (key == "general.architecture" || key == "general.type") {
+            let Some(v) = string(&mut r) else { break };
+            if key == "general.architecture" { meta.arch = Some(v) } else { meta.kind = Some(v) }
+            if meta.arch.is_some() && meta.kind.is_some() {
+                break;
+            }
+        } else if skip(&mut r, t).is_none() {
+            break;
+        }
+    }
+    Some(meta)
+}
+
+/// Why a readable GGUF file still cannot be started as a chat model: a LoRA adapter (it only works on top of its base
+/// model) or a file without a model type. Only what the file itself says is used, so a model type that a newer
+/// llama.cpp knows is never hidden here.
+fn meta_problem(path: &Path, name: &str) -> Option<String> {
+    let meta = read_meta(path)?;
+    let lora = meta.kind.as_deref() == Some("adapter")
+        || (meta.kind.is_none() && { let l = name.to_lowercase(); l.contains("lora") || l.contains("adapter") });
+    if lora {
+        return Some("this is a LoRA adapter, not a whole model; it only works on top of its base model, so load the base model instead".into());
+    }
+    if meta.arch.as_deref().map_or(true, str::is_empty) {
+        return Some("the file does not say which model type it is (no general.architecture), so llama.cpp cannot load it".into());
+    }
+    None
+}
+
+/// Everything that keeps a file from loading: a bad header first, then what its metadata says.
+pub fn model_problem(path: &Path, name: &str) -> Option<String> {
+    match header_problem(path) {
+        Some(p) => Some(format!("{p}. Download it again, or delete it")),
+        None => meta_problem(path, name),
+    }
+}
+
 fn skip_dir(name: &str) -> bool {
     let l = name.to_lowercase();
     SKIP_DIRS.iter().any(|s| *s == l)
@@ -225,7 +332,7 @@ fn walk(dir: &Path, depth: u32, started: &Instant, budget: Duration, seen_dirs: 
             }
             // a damaged or foreign file is listed with the reason, so it is never offered and then fails to load; a
             // small file is listed only then (a small readable one is a tokenizer test file, not a model)
-            let problem = header_problem(&path).map(str::to_string);
+            let problem = model_problem(&path, &name);
             let small = meta.len() < MIN_BYTES;
             if (small && problem.is_none()) || (problem.is_some() && out.iter().filter(|f| !f.usable()).count() >= MAX_UNREADABLE) {
                 continue;
@@ -308,9 +415,9 @@ mod tests {
             f.write_all(head).unwrap();
             f.set_len(MIN_BYTES + 1).unwrap();
         };
-        let v3 = b"GGUF\x03\x00\x00\x00";
-        big(&sub.join("good-Q4_K_M.gguf"), v3);
-        big(&sub.join("part-00002-of-00003.gguf"), v3);
+        let v3 = gguf(&[("general.architecture", "llama")]);
+        big(&sub.join("good-Q4_K_M.gguf"), &v3);
+        big(&sub.join("part-00002-of-00003.gguf"), &v3);
         big(&sub.join("preallocated-Q4_K_M.gguf"), b"");
         big(&sub.join("old-ggml-Q4_K_M.gguf"), b"ggjt\x03\x00\x00\x00");
         big(&sub.join("error-page-Q4_K_M.gguf"), b"<!DOCTYPE html>");
@@ -334,6 +441,51 @@ mod tests {
         assert!(bad.iter().any(|(n, p)| n == "preallocated-Q4_K_M" && p.contains("GGUF header")));
         assert!(bad.iter().any(|(n, p)| n == "error-page-Q4_K_M" && p.contains("GGUF header")));
         assert!(bad.iter().any(|(n, p)| n == "big-endian-Q4_K_M" && p.contains("version")));
+    }
+
+    /// A minimal GGUF v3 file with the given string keys (and one u32 and one string-array key before them).
+    fn gguf(keys: &[(&str, &str)]) -> Vec<u8> {
+        let mut v = b"GGUF".to_vec();
+        v.extend(3u32.to_le_bytes());
+        v.extend(0u64.to_le_bytes());
+        v.extend((keys.len() as u64 + 2).to_le_bytes());
+        let s = |v: &mut Vec<u8>, t: &str| {
+            v.extend((t.len() as u64).to_le_bytes());
+            v.extend(t.as_bytes());
+        };
+        s(&mut v, "general.alignment");
+        v.extend(4u32.to_le_bytes());
+        v.extend(32u32.to_le_bytes());
+        s(&mut v, "general.tags");
+        v.extend(9u32.to_le_bytes());
+        v.extend(8u32.to_le_bytes());
+        v.extend(2u64.to_le_bytes());
+        s(&mut v, "a");
+        s(&mut v, "bc");
+        for (k, val) in keys {
+            s(&mut v, k);
+            v.extend(8u32.to_le_bytes());
+            s(&mut v, val);
+        }
+        v
+    }
+
+    #[test]
+    fn lora_adapters_and_typeless_files_are_flagged_and_models_are_not() {
+        let dir = std::env::temp_dir().join(format!("ezcli-meta-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let check = |name: &str, bytes: Vec<u8>| {
+            let p = dir.join(name);
+            std::fs::write(&p, bytes).unwrap();
+            model_problem(&p, name)
+        };
+        assert_eq!(check("model.gguf", gguf(&[("general.architecture", "llama"), ("general.type", "model")])), None);
+        assert_eq!(check("new.gguf", gguf(&[("general.architecture", "qwen9")])), None, "an unfamiliar type is left to llama.cpp");
+        assert!(check("x.gguf", gguf(&[("general.architecture", "qwen4exp"), ("general.type", "adapter")])).unwrap().contains("LoRA"));
+        assert!(check("Qwen-LoRA.gguf", gguf(&[("general.architecture", "qwen4exp")])).unwrap().contains("LoRA"));
+        assert!(check("typeless.gguf", gguf(&[])).unwrap().contains("general.architecture"));
+        assert!(check("zeros.gguf", vec![0u8; 64]).unwrap().contains("Download it again"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

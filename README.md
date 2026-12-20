@@ -11,77 +11,67 @@
 Loop (called ezCLI until 5.16) is not a harness. Each chat spawns the real CLI in a real
 pseudo-terminal, so the agent's own text UI renders unchanged. Nothing is proxied, re-prompted, or
 rewritten. The window adds the parts a bare terminal lacks: a sidebar of your chats, an agent
-switcher, model, effort and mode you pick before launch, local models with no account, images and
-videos in the chat, usage meters, and a compare mode that runs one prompt on several agents at once.
+switcher, model, effort and mode you pick before launch, local models with no account, and usage
+meters.
 
 Updating from ezCLI keeps everything: your settings, saved chats and downloaded models stay where
 they were, the `ezcli` command still works, and the Windows installer and the Linux `.deb` replace
 the old app instead of adding a second one. (On macOS, Loop.app is new: drag ezCLI.app to the Bin.)
 
-![Home in the default look, modelled on Hermes Desktop: the Loop mark, a sidebar of chats and the composer with its spectrum edge](docs/screenshot-launcher.png)
+![Home in the Dark look: the Loop mark, a sidebar of chats and the composer](docs/screenshot-launcher.png)
 
-![The Black theme: true black and neutral greys, like VS Code's black themes](docs/screenshot-launcher-dark.png)
+![The Black look: true black and neutral greys](docs/screenshot-launcher-dark.png)
 
-![Hermes Light, the same layout on a light window](docs/screenshot-launcher-light.png)
+![The Light look, the same layout on a light window](docs/screenshot-launcher-light.png)
 
-![A chat with a local model: the reply, a picture the agent made, and the composer with the model at its top right](docs/screenshot-session.png)
+![A chat with a local model: the reply and the composer with the model at its top right](docs/screenshot-session.png)
 
-![Local models: My models lists every model file on the PC and says why a damaged one cannot be loaded](docs/screenshot-models.png)
+![Local models: My models lists every model file on the PC and says why one cannot be loaded](docs/screenshot-models.png)
 
-![Create: describe a picture and Loop makes it on this computer; agents can do the same in a chat](docs/screenshot-create.png)
-
-![Compare mode: one prompt sent to several agents](docs/screenshot-compare.png)
-
-![Settings, one page per section with a list on the left, as in Hermes Desktop](docs/screenshot-settings.png)
+![Settings, one page per section with a list on the left](docs/screenshot-settings.png)
 
 ## Highlights
 
-**The new look**
+**A calm, simple window**
 
-- **Modelled on Hermes Desktop.** A rail of icons on the far left (Settings at its foot), then the
-  chat sidebar: the Loop mark, New chat with its Ctrl+Alt+N keycap, search, and your chats. Oswald
-  headings, Mona Sans text and JetBrains Mono for paths and ids.
+- **Three looks.** Dark (deep navy, the default), Black (true black and neutral greys) and Light,
+  or follow your system's light or dark setting. One sans-serif typeface for the interface, a
+  monospace one only for code, paths and terminals, and solid surfaces (no blur, so it stays fast
+  on Linux).
+- **Sized for your screen, automatically.** Loop reads the monitor it is on and your system's text
+  size (Windows Text size, GNOME/Cinnamon "Text scaling factor") and scales the whole interface to
+  fit, on a laptop or a 4K monitor alike. The first window opens sized to the screen (maximised on
+  small ones). Settings › Appearance › Interface size adjusts it, and `Ctrl+Alt+=` / `Ctrl+Alt+-` work too.
 - **Chats, not folders.** The sidebar lists every chat, whichever folder it runs in, with a status
-  dot and the time. There are no project rows or folder pickers to manage; a new chat runs in the
-  folder you used last.
-- **Three looks built for it.** Hermes (deep navy, the default), Black (true black and neutral
-  greys, like VS Code's black themes, with VS Code's blue as the accent) and Hermes Light. Nine
-  older themes are still in Settings › Appearance.
-- **The composer as Hermes draws it.** A chat glyph at the top left, the model at the top right,
-  your message under them, the tools along the floor, a plain-text Send and the blue-to-yellow
-  spectrum edge.
-- **Settings, one page at a time.** A list of sections on the left (Appearance, Agents, PC control,
-  General, Knowledge graph, VoiceStudio, Connectors) and one page of cards with switches on the
-  right. A link from elsewhere in the app opens the page that holds its setting.
+  dot and the time. A new chat runs in the folder you used last.
+- **Settings, one page at a time.** Appearance, Agents, Hermes Agent, PC control, General and
+  Connectors, each on its own page.
 
-**A window that feels like a desktop chat app**
+**Agents and models**
 
 - **Hermes Agent by default.** Nous Research's Hermes Agent is the first agent and the one a new
   install starts with; one click installs it. It runs your local Ollama, LM Studio and llama.cpp
   models through its own providers, and resumes earlier conversations.
+- **One-click agent installs on Windows, macOS and Linux.** Claude Code, Codex, OpenCode, Gemini
+  CLI and Freebuff install through npm. When Node.js is missing or too old (as on a fresh Linux Mint
+  or Ubuntu), Loop installs the official Node.js LTS into your own folder first, checked against
+  nodejs.org's published SHA-256, with no administrator password.
 - **Local models, no account.** Find, download and chat with model files on this PC. My models
-  lists every `.gguf` it finds, wherever it came from, and a file that cannot be loaded is shown
-  with the reason and a Delete button instead of failing when you start it.
+  lists every `.gguf` it finds, and a file that cannot be loaded (a damaged download, or a LoRA
+  adapter that only works on top of its base model) is shown with the reason instead of failing
+  when you start it. When llama.cpp does not know a model's type, the chat says so in plain words.
 - **The same message box for every agent.** The mode on the left; the model and effort on the
-  right, then the usage ring and send. Click the mode or the model to change it.
+  right, then the usage ring and send.
 - **Usage meters.** The ring shows how full the context window is. Click it for the context
   window and **Plan usage limits** as thin bars with reset times, read from each CLI's own
-  files with no network request. CLIs that report nothing show a marked estimate.
-- **Pictures and video, made on your computer.** The Create button (and the `create_image`,
-  `create_video` and `create_status` tools every agent that takes MCP gets, free ones too) make
-  pictures and short clips with ComfyUI, nothing uploaded and no account. A finished picture or
-  clip appears right in the chat with a Show in folder link. Loop only downloads ComfyUI or a
-  model after you press the button.
-- An editor for the project's `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`, and menus, dialogs and
-  toasts in one consistent style.
+  files with no network request.
 
 **What is underneath**
 
 - Hermes Agent (the default), Claude Code, Codex, OpenCode, DeepSeek, Gemini CLI, Antigravity,
   Freebuff and Ollama, each as its own CLI in its own terminal, in any folder.
-- Compare mode, team chat, a file and diff explorer, session search and resume, slash
-  commands with suggestions, clickable file paths in the output, find in output, and a
-  second-brain map of your projects that opens in Obsidian.
+- Web search for every agent that takes MCP, a file and diff explorer, session search and resume,
+  slash commands with suggestions, clickable file paths in the output, and find in output.
 - Everything stays on your PC. Loop never handles an account or an API key.
 
 Shortcuts are listed under [Keyboard](#keyboard).
@@ -92,12 +82,12 @@ Shortcuts are listed under [Keyboard](#keyboard).
 against the SHA-256 published with it, and runs the installer:
 
 ```powershell
-irm https://raw.githubusercontent.com/Aryansingh0783/ezCLI/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Aryansingh0783/Loop/main/install.ps1 | iex
 ```
 
 Then install agents from inside Loop; it sets up Node.js for them if your PC doesn't have it.
 
-Or download from the [Releases page](https://github.com/Aryansingh0783/ezCLI/releases/latest):
+Or download from the [Releases page](https://github.com/Aryansingh0783/Loop/releases/latest):
 
 | Platform | File |
 | --- | --- |
@@ -139,7 +129,7 @@ builds one locally: it downloads the official `.deb` from this repo's releases a
 repackages it for pacman, so there's no Rust/Node toolchain to install:
 
 ```bash
-git clone --depth 1 https://github.com/Aryansingh0783/ezCLI.git
+git clone --depth 1 https://github.com/Aryansingh0783/Loop.git
 cd ezCLI/packaging/arch
 makepkg -si
 ```
@@ -210,6 +200,35 @@ catalog entry.
 ## Changelog
 
 Every release, newest first.
+
+### New in 5.17.0
+
+- **A simpler app.** Removed: Compare mode, team and group chats, the remote view, the knowledge
+  graph and second brain, picture and video making (and the agents' picture tools), VoiceStudio,
+  starter prompts, Liquid glass and the nine older themes. What is left is the chat, the agents,
+  local models and Settings.
+- **Three looks:** Dark, Black and Light, with one sans-serif interface font (it used to be
+  monospace everywhere), a consistent type and spacing scale, a calmer accent colour, and no blur
+  effects, which made Linux (WebKitGTK) slow.
+- **Automatic sizing.** The interface scales to the monitor and your system text size, and the
+  first window fits the screen. Settings › Appearance › Interface size adjusts it.
+- **Agents install on a fresh Linux.** npm agents (Claude Code, Codex, OpenCode, Gemini CLI,
+  Freebuff) used to stop when Node.js was missing or too old; Loop now installs Node.js LTS into
+  `~/.ezcli/node` first.
+- **Found by running the real Linux build (WebKitGTK):**
+  - The first message to Hermes Agent sat in its input box and was never sent. Loop's check for a
+    lost Enter missed Hermes, because it only looked at the last rows of the screen and two of its
+    patterns had lost their backslashes.
+  - The chat view showed Hermes's status bar, rules and input hint as part of the reply.
+  - The window drifted to a new size on every launch, and could be saved half-made (962 × 480).
+  - The first-run box collapsed and hid its list of agents.
+  - Below 980 px the sidebar lost New chat and the chat list.
+  - The message box wrapped Start onto its own line.
+  - A laptop screen (1366 × 768) now opens maximized.
+  - Installing Hermes from Start now carries on with that chat.
+- **LoRA adapters and unknown model types are explained.** My models marks a LoRA adapter (or a
+  file with no model type) instead of offering to start it, and a model llama.cpp cannot load
+  because it does not know its type gets a plain explanation.
 
 ### New in 5.16.0
 
@@ -1169,7 +1188,7 @@ Prerequisites:
 Then:
 
 ```bash
-git clone https://github.com/Aryansingh0783/ezCLI.git
+git clone https://github.com/Aryansingh0783/Loop.git
 cd Loop
 npm ci                 # once: build and test tooling (Vite, TypeScript, Vitest); the app ships no Node
 cargo tauri dev        # live window, Rust hot-reload on save
@@ -1208,13 +1227,13 @@ The window claims only `Ctrl+Alt` combinations, so the agent's own terminal shor
 | `Ctrl+Alt+B` | Show or hide the file explorer |
 | `Ctrl+Shift+F` | Find in the terminal output |
 | `Ctrl` + mouse wheel | Terminal text size |
+| `Ctrl+Alt+=` / `-` / `0` | Interface size up, down, automatic |
 | `Ctrl+Alt+K` | Clear the terminal |
 | `Ctrl+Alt+1` … `9` | Jump to a session |
 | `Enter` | Send the composer |
 | `Shift+Enter` | New line in the composer |
 | `Ctrl+V` (in the composer) | Attach a copied image or screenshot |
 | `Ctrl+Alt+P` | Command palette |
-| `Ctrl+Alt+M` | Compare agents |
 | `Ctrl+Alt+L` | Prompt library |
 | `Ctrl+Alt+F` | Search past sessions |
 | `Ctrl+Alt+E` | Export the session as Markdown |

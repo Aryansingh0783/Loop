@@ -244,12 +244,10 @@
 :root:root:root[data-palette^='hermes'] .dash-section-head h2 {
   font-family: var(--h-mono); font-size: 12px; letter-spacing: 0.06em; color: var(--muted); font-weight: 500;
 }
-:root:root:root[data-palette^='hermes'] .starter,
 :root:root:root[data-palette^='hermes'] .suggested-prompts button {
   border-radius: var(--h-r-card); border: 0; background: var(--h-card); padding: 9px 14px; font-size: 14px; color: var(--text);
 }
-:root:root:root[data-palette^='hermes'] .starter::before { content: none; }
-:root:root:root[data-palette^='hermes'] .starter:hover,
+
 :root:root:root[data-palette^='hermes'] .suggested-prompts button:hover { background: color-mix(in srgb, var(--h-base) 7%, var(--h-card)); }
 
 /* --------------------------------------------------------------- composer */
@@ -320,8 +318,7 @@
   border: 1px solid var(--h-ink-10); border-radius: var(--h-r-float) !important; background: var(--h-floating); box-shadow: var(--h-shadow);
 }
 :root:root:root[data-palette^='hermes'] dialog.sheet::backdrop { background: rgb(0 0 0 / 0.5); }
-:root:root:root[data-palette^='hermes'] dialog.sheet h2,
-:root:root:root[data-palette^='hermes'][data-layout] :is(#settingsSheet, .models-sheet, #createSheet, #usageSheet) h2 {
+:root:root:root[data-palette^='hermes'] dialog.sheet h2 {
   font-family: var(--h-display) !important; font-weight: 300 !important; font-size: 30px !important;
   letter-spacing: -1px !important; border-bottom: 0; padding: 0 0 8px;
 }
@@ -334,9 +331,7 @@
 :root:root:root[data-palette^='hermes'] #settingsSheet .settings-nav button:is(.on, .active, [aria-selected='true']) {
   background: var(--h-ink-10); box-shadow: none;
 }
-:root:root:root[data-palette^='hermes'][data-layout] :is(.models-sheet, #createSheet, #usageSheet, #settingsSheet) :is(div, section, article, button, input, select, textarea, summary, label, a) {
-  border-radius: var(--h-r-control) !important;
-}
+
 :root:root:root[data-palette^='hermes'][data-layout] :is(.mcard, .mrow, .agent-card, .agent-tile, .theme-preset) { border-radius: var(--h-r-card) !important; }
 
 /* ---------------------------------------------------------------- controls */
@@ -365,8 +360,6 @@
 }
 
 /* Outside the Hermes palettes the sidebar groups are invisible to layout and the wordmark is hidden. */
-:root:not([data-palette^='hermes']) :is(.rail-panel, .rail-icons) { display: contents; }
-:root:not([data-palette^='hermes']) .rail-wordmark { display: none; }
 
 /* ---- proportions: Hermes' rail (60) plus its chat sidebar (300) */
 :root:root:root[data-palette^='hermes'][data-layout] { --rail-w: 360px; }
@@ -390,7 +383,6 @@
  * sections (40px rows, SemiBold, a quiet fill on the open one); the stage shows one section at a time in a
  * 640px column under its Oswald Light title, its rows grouped in one lifted card with hairline dividers,
  * 16px labels with their descriptions under them, brand-blue switches at the row end. */
-:root:not([data-palette^='hermes']) #settingsSheet .settings-card { display: contents; }
 
 :root:root:root[data-palette^='hermes'][data-layout] #settingsSheet[open] {
   display: grid; grid-template-columns: 264px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
@@ -452,9 +444,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; font-size: 16px; font-weight: 500;
 }
 :root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-card .stepper > span:first-child { margin-right: auto; }
-:root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-card :is(.note, .muted, .vs-state) {
-  font-family: var(--h-mono); font-size: 12.5px; line-height: 1.6; color: color-mix(in srgb, var(--h-base) 72%, transparent);
-}
+
 :root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-card .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 :root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-card :is(.segmented, .accent-seg, .theme-preset-grid) { width: auto; }
 /* toggle rows: the label on the left, a switch at the row end */

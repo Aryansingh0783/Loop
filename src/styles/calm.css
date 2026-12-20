@@ -3,13 +3,6 @@
  * Loaded after reference.css, so these rules win on specificity ties. */
 
 /* ------------------------------ warm palette ----------------------------- */
-:root:root:root[data-palette='claude'] {
-  --page: #f3f0e8;
-  --panel: #faf9f5;
-  --rail-dark: #2a2926;
-  --tint-a: #f0ece2; --tint-b: #efebe0; --tint-c: #f2eee5; --tint-d: #eeeae0;
-}
-:root[data-palette='claude'][data-theme='light']:root { --surface-2: #f6f3ec; }
 
 /* ------------------------------ home screen ------------------------------ */
 html[data-layout='calm'] .home .dash-head {
@@ -121,20 +114,10 @@ html[data-layout='calm'] #ptyInput { font-size: 14.5px; }
 html[data-layout='calm'] .home #continueRow > :nth-child(n+5) { display: none; }
 
 /* Sand: a light, borderless sidebar, like the Claude desktop app */
-:root:root[data-palette='claude'] .rail { background: transparent; box-shadow: none; }
-:root:root[data-palette='claude'] .rail-btn { color: #6b6559; }
-:root:root[data-palette='claude'] .rail-btn:hover,
-:root:root[data-palette='claude'] .rail-btn:focus-visible { background: rgb(60 50 20 / 8%); color: #1f1d19; }
-:root:root[data-palette='claude'] .rail-add { border-color: rgb(60 50 20 / 28%); color: #6b6559; }
-:root:root[data-palette='claude'] .space { background: rgb(60 50 20 / 6%); color: #3b372f; }
-:root:root[data-palette='claude'] .space:hover { border-color: rgb(60 50 20 / 25%); color: #1f1d19; }
-:root:root[data-palette='claude'] .space.active { background: #fff; color: #1f1d19; box-shadow: 0 1px 3px rgb(60 50 20 / 18%); }
-:root:root[data-palette='claude'] .space .status-dot { border-color: var(--page); }
-
 
 /* sidebar ink: light-on-dark by default, dark-on-warm for Sand */
 :root:root[data-layout='calm'] { --rf: #e4e6ec; --rf-strong: #fff; --rf-dim: #a3a9b8; --rf-hover: rgb(255 255 255 / 8%); --rf-active: rgb(255 255 255 / 15%); }
-:root:root[data-layout='calm'][data-palette='claude'] { --rf: #3b372f; --rf-strong: #1f1d19; --rf-dim: #6f695c; --rf-hover: rgb(60 50 20 / 7%); --rf-active: rgb(60 50 20 / 12%); }
+
 /* ---------------------- wide sidebar (Claude-desktop style) ----------------------
  * Project names sit beside their initials. Below 980px it folds back to icons. */
 .space-name { display: none; }
@@ -205,8 +188,6 @@ html[data-layout='calm'] .home #continueRow > :nth-child(n+5) { display: none; }
 }
 
 /* warm charcoal terminal for Sand, matching the rest of the palette */
-:root:root:root[data-palette='claude'] { --term-bg: #232220; }
-:root:root[data-palette='claude'] .terminal-panel { border-color: transparent; }
 
 .rail-new { display: none; }
 @media (min-width: 980px) {
@@ -254,7 +235,7 @@ html[data-layout='calm'] .home .pill-group { gap: 4px; }
   :root:root[data-layout='calm'][data-palette] .space { background: transparent; box-shadow: none; border-color: transparent; }
   :root:root[data-layout='calm'] .space:hover { background: var(--rf-hover); border-color: transparent; }
   :root:root[data-layout='calm'] .space.active { background: var(--rf-active); box-shadow: none; color: var(--rf-strong); }
-  :root:root[data-layout='calm'][data-palette='claude'] .space.active { background: var(--rf-active); box-shadow: none; }
+  
   :root[data-theme='light']:not([data-palette='claude']):root[data-layout='calm'] .space:not(.active) { color: var(--rf); }
 
   :root:root[data-layout='calm'] .rail-add { border: 0; margin-top: 0; padding: 0 10px; }
@@ -335,13 +316,12 @@ html[data-layout='calm'] .home .dash-hero { width: 100%; box-sizing: border-box;
 /* ---- contrast fixes found by the scan ---- */
 :root:root:root { --rail-ink-dim: #bcc1d0; }
 :root:root[data-layout='calm'] { --rf-dim: #b4bac9; }
-:root:root[data-layout='calm'][data-palette='claude'] { --rf-dim: #6f695c; }
+
 /* active project tile: the base theme paints it white, so its label must be dark */
-:root[data-theme='light']:not([data-palette='claude']):root[data-layout='calm'] .space.active,
-:root[data-theme='light']:not([data-palette='claude']):root[data-layout='dashboard'] .space.active { color: #1d2028; }
+:root[data-theme='light']:not([data-palette='claude']):root[data-layout='calm'] .space.active { color: #1d2028; }
 :root[data-theme='light']:not([data-palette='claude']):root[data-layout='calm'] .space.active .space-name,
 :root[data-theme='light']:not([data-palette='claude']):root[data-layout='calm'] .space.active .space-ini { color: #1d2028; }
-:root[data-theme='light'][data-style='glass']:not([data-palette='claude']):root[data-layout='dashboard'] .space:not(.active) .space-ini { color: #2a2d36; }
+
 @media (min-width: 980px) {
   html[data-layout='calm']:not([data-palette='claude'])[data-theme='light'] .space.active { background: #fff !important; }
 }
@@ -391,13 +371,6 @@ html[data-layout='calm'] .statusbar { font-size: 11.5px; opacity: 0.9; }
 }
 
 /* Liquid-glass style adds a wash behind the composer pickers; the calm footer stays plain text either way */
-:root[data-style='glass']:root[data-layout='calm'] .home .pill-pick,
-:root[data-style='glass']:root[data-layout='calm'] .home .composer-tools button:not(.send-btn) {
-  background: transparent !important; box-shadow: none !important; border-color: transparent !important;
-}
-:root[data-style='glass']:root[data-layout='calm'] .home .pill-pick:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink, #1f1d19) 7%, transparent) !important;
-}
 
 /* ===================== transparent terminal =====================
  * "Transparent": the pane has no fill at all and the terminal sits on the page. On a light
@@ -416,35 +389,6 @@ html[data-layout='calm'] .statusbar { font-size: 11.5px; opacity: 0.9; }
 /* ===================== Sand = Claude desktop chrome =====================
  * Flat window: a tinted sidebar and title bar, one continuous light content area split by a
  * hairline, no floating card. Colours follow Claude's own light theme. */
-:root:root:root[data-palette='claude'] {
-  --page: #f5f4ed; --panel: #faf9f5;
-  --ink: #141413; --ink-soft: #3d3d3a; --ink-faint: #6a6963;
-  --line: rgb(31 30 29 / 13%);
-}
-@media (min-width: 980px) {
-  :root[data-palette='claude'][data-layout='calm'] .app-body { gap: 0 !important; padding: 0 !important; }
-  :root[data-palette='claude'][data-layout='calm'] .main {
-    border-radius: 0 !important; box-shadow: none !important; border-left: 1px solid var(--line);
-  }
-  :root[data-palette='claude'][data-layout='calm'] .rail { border-radius: 0; }
-}
-:root[data-palette='claude'][data-layout='calm'] .tabbar { background: var(--page); }
 
 /* the home composer: white card, hairline border, soft lift */
-:root[data-palette='claude'][data-layout='calm'] .home .dash-hero .composer-box,
-:root[data-palette='claude'][data-layout='calm'] #ptyComposer {
-  background: var(--card) !important; border: 1px solid rgb(31 30 29 / 15%) !important; border-radius: 22px;
-  box-shadow: 0 4px 20px rgb(0 0 0 / 3.5%) !important;
-}
-:root[data-palette='claude'][data-layout='calm'] .home .dash-hero .composer-box:hover,
-:root[data-palette='claude'][data-layout='calm'] #ptyComposer:hover { box-shadow: 0 4px 24px rgb(0 0 0 / 6%) !important; }
-:root[data-palette='claude'][data-layout='calm'] .home .dash-hero .composer-box:focus-within,
-:root[data-palette='claude'][data-layout='calm'] #ptyComposer:focus-within {
-  border-color: rgb(31 30 29 / 30%) !important; box-shadow: 0 4px 24px rgb(0 0 0 / 7%) !important;
-}:root[data-palette='claude'][data-layout='calm'] .home #homeTitle { font-weight: 400; }
-:root[data-palette='claude'][data-layout='calm'] .home .session-trow:hover { background: rgb(31 30 29 / 5%); }
 
-@media (min-width: 980px) {
-  :root:root[data-palette='claude'][data-layout='calm'] { --rail-w: 256px; }
-  :root[data-palette='claude'][data-layout='calm'] .rail { box-sizing: border-box; padding: 10px 12px; }
-}

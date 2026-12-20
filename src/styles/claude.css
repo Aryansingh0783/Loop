@@ -56,17 +56,10 @@ html[data-layout='calm'] .home .dash-hero .composer-box:focus-within {
 html[data-layout='calm'] .send-btn { border-radius: 8px; }
 
 /* Greeting with the spark, as on Claude's home. */
-html[data-layout='calm'] .home .greet-row { display: flex; justify-content: center; align-items: center; gap: 14px; }
-html[data-layout='calm'] .home .dash-titles .claude-spark { color: var(--brand); flex: none; }
+
 html[data-layout='calm'] .home .dash-sub:empty { display: none; }
 
 /* Starter chips: outlined pills with an icon, centred under the box. */
-html[data-layout='calm'] .home-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
-html[data-layout='calm'] .starter {
-  display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 10px;
-  background: transparent; border: 0.5px solid color-mix(in srgb, var(--text) 20%, transparent);
-  color: color-mix(in srgb, var(--text) 75%, transparent); font-size: 14px;
-}
 
 /* Sidebar: "New chat" as an accent disc, "Recents" as a quiet label, account row at the foot. */
 html[data-layout='calm'] .rail-new { font-weight: 500; }

@@ -1,9 +1,9 @@
 //! Tauri commands for the v2 features: transcripts, health, git actions,
-//! updates, remote view, windows, web chat, dictation and notifications.
+//! updates, windows, web chat, dictation and notifications.
 //! Session plumbing stays in lib.rs; these commands only call into it.
 
 use crate::lock::LockExt;
-use crate::{git_api, group, health, install, remote, transcripts, updater, AppState};
+use crate::{git_api, health, install, transcripts, updater, AppState};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -68,47 +68,6 @@ pub fn clear_transcripts() -> usize {
     transcripts::clear()
 }
 
-/* ------------------------------------------------------------ team chats */
-
-const MAX_TEAM_BYTES: usize = 8 * 1024 * 1024;
-
-fn teams_dir() -> std::path::PathBuf {
-    dirs::home_dir().unwrap_or_else(std::env::temp_dir).join(".ezcli").join("teams")
-}
-
-fn team_path(id: &str) -> Result<std::path::PathBuf, String> {
-    transcripts::safe_id(id)?;
-    Ok(teams_dir().join(format!("{id}.json")))
-}
-
-/// Save a team chat (the whole conversation as JSON) on this PC.
-#[tauri::command]
-pub fn team_save(id: String, json: String) -> Result<(), String> {
-    if json.len() > MAX_TEAM_BYTES {
-        return Err("This team chat is too large to save. Start a new one.".into());
-    }
-    serde_json::from_str::<serde_json::Value>(&json).map_err(|_| "Team chat data was not valid.".to_string())?;
-    let path = team_path(&id)?;
-    std::fs::create_dir_all(teams_dir()).map_err(|e| e.to_string())?;
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub fn team_load(id: String) -> Result<String, String> {
-    std::fs::read_to_string(team_path(&id)?).map_err(|_| "That team chat no longer exists.".to_string())
-}
-
-#[tauri::command]
-pub fn team_delete(id: String) -> Result<(), String> {
-    let p = team_path(&id)?;
-    if p.exists() {
-        std::fs::remove_file(p).map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 /* ------------------------------------------------------------ health */
 
 #[tauri::command]
@@ -165,34 +124,6 @@ pub fn install_update(path: String, app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/* ------------------------------------------------------------ remote view */
-
-#[tauri::command]
-pub fn remote_status(remote: State<remote::Remote>) -> remote::RemoteStatus {
-    remote.status()
-}
-
-#[tauri::command]
-pub fn remote_start(remote: State<remote::Remote>, state: State<AppState>) -> Result<remote::RemoteStatus, String> {
-    remote.start(state.sessions.clone())
-}
-
-#[tauri::command]
-pub fn remote_stop(remote: State<remote::Remote>) -> remote::RemoteStatus {
-    remote.stop();
-    remote.status()
-}
-
-#[tauri::command]
-pub fn remote_allow_input(allow: bool, remote: State<remote::Remote>) -> remote::RemoteStatus {
-    remote.set_allow_input(allow);
-    remote.status()
-}
-
-#[tauri::command]
-pub fn remote_set_sessions(sessions: Vec<remote::RemoteSession>, remote: State<remote::Remote>) {
-    remote.set_sessions(sessions);
-}
 
 /// Recent output of a PTY, for a window that adopts a moved tab.
 #[derive(Serialize)]
@@ -289,47 +220,6 @@ pub async fn open_web_chat(provider: String, app: AppHandle) -> Result<(), Strin
         .build()
         .map_err(|e| e.to_string())?;
     Ok(())
-}
-
-/* ------------------------------------------------------------ group chat */
-
-/// Run one group-chat turn. Output streams as `group-out:<run_id>` events;
-/// the result is also emitted as `group-done:<run_id>` and returned.
-#[tauri::command]
-#[allow(clippy::too_many_arguments)]
-pub async fn group_turn(
-    run_id: String,
-    agent_id: String,
-    model_id: String,
-    prompt: String,
-    cwd: String,
-    allow_edits: bool,
-    state: State<'_, AppState>,
-    runs: State<'_, std::sync::Arc<group::GroupRuns>>,
-    app: AppHandle,
-) -> Result<group::TurnDone, String> {
-    let prepared = {
-        let agents_g = state.agents.lock_ok();
-        let a = agents_g.iter().find(|x| x.id == agent_id).ok_or("unknown agent")?;
-        let catalogs = state.catalogs.lock_ok();
-        group::prepare(a, &run_id, &model_id, allow_edits, catalogs.get(&a.id).map(Vec::as_slice), &prompt)?
-    };
-    if !std::path::Path::new(&cwd).is_dir() {
-        return Err("The chat's folder no longer exists.".into());
-    }
-    let runs = runs.inner().clone();
-    let app2 = app.clone();
-    let id = run_id.clone();
-    let done = tauri::async_runtime::spawn_blocking(move || group::run(app2, &runs, id, prepared, prompt, cwd))
-        .await
-        .map_err(|e| e.to_string())?;
-    let _ = app.emit(&format!("group-done:{run_id}"), done.clone());
-    Ok(done)
-}
-
-#[tauri::command]
-pub fn group_cancel(run_id: String, runs: State<std::sync::Arc<group::GroupRuns>>) -> bool {
-    group::cancel(&runs, &run_id)
 }
 
 /// Run an agent's documented install command (exactly the string already
@@ -431,17 +321,6 @@ pub fn folder_arg(args: impl Iterator<Item = String>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn team_chats_round_trip_and_reject_bad_ids_or_data() {
-        let id = format!("team-test-{}", std::process::id());
-        team_save(id.clone(), r#"{"messages":[]}"#.into()).unwrap();
-        assert_eq!(team_load(id.clone()).unwrap(), r#"{"messages":[]}"#);
-        assert!(team_save(id.clone(), "not json".into()).is_err());
-        assert!(team_save("../evil".into(), "{}".into()).is_err());
-        team_delete(id.clone()).unwrap();
-        assert!(team_load(id).is_err());
-    }
 
     #[test]
     fn folder_arg_takes_the_first_existing_directory() {

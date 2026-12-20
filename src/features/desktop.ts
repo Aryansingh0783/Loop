@@ -6,7 +6,7 @@ import { registerCommand } from './palette';
  * - close to tray, quit from the tray,
  * - folders handed over by a second launch (`ezcli.exe <folder>`),
  * - per-project defaults (agent, model, mode, effort per folder),
- * - accent colours,
+ * - the three looks and their accents,
  * - Windows voice typing in the composer. */
 
 /* ------------------------------------------------------------ notifications */
@@ -93,35 +93,14 @@ function applyProjectDefaults(spaceId) {
 
 const ACCENTS = {
   hermes: { label: 'Hermes', dark: ['#8585ff', '#0000f2'], light: ['#0000f2', '#0000c0'] },
-  code: { label: 'Code blue', dark: ['#3794ff', '#0078d4'], light: ['#005fb8', '#004c94'] },
-  lime: { label: 'Lime', dark: ['#7cff3f', '#5bbf2f'], light: ['#2d7a05', '#246204'] },
-  sky: { label: 'Sky', dark: ['#5cc8ff', '#3a9fd6'], light: ['#0b6fb0', '#095a8f'] },
-  violet: { label: 'Violet', dark: ['#b69cff', '#9277e6'], light: ['#6a3fd0', '#5531ab'] },
-  amber: { label: 'Amber', dark: ['#ffc04d', '#d99a26'], light: ['#9a6200', '#7c4f00'] },
-  rose: { label: 'Rose', dark: ['#ff7aa2', '#e0577f'], light: ['#b8325c', '#962849'] },
-  mint: { label: 'Mint', dark: ['#4fe3c1', '#2fbf9e'], light: ['#0f7f68', '#0b6553'] },
-  indigo: { label: 'Indigo', dark: ['#8aa0ff', '#6b82ee'], light: ['#3f4fd0', '#3340ab'] },
-  teal: { label: 'Teal', dark: ['#43d6d0', '#28b3ad'], light: ['#0a7c77', '#07615d'] },
-  coral: { label: 'Coral', dark: ['#ff8f66', '#e06f45'], light: ['#c24a22', '#9c3a1a'] },
-  slate: { label: 'Slate', dark: ['#9fb0c6', '#7d8ea6'], light: ['#4a5568', '#3a4556'] }
+  code: { label: 'Code blue', dark: ['#3794ff', '#0078d4'], light: ['#005fb8', '#004c94'] }
 };
 
-/* Full theme presets: each sets the base light/dark mode, a page/card palette
- * (data-palette, defined in reference.css) and an accent, in one tap. */
+/* The three looks: each sets the base light/dark mode, the palette (hermes.css) and its accent. */
 const THEME_PRESETS = {
   hermes: { label: 'Hermes', theme: 'dark', palette: 'hermes', accent: 'hermes', swatch: '#0a0a25' },
-  'hermes-light': { label: 'Hermes Light', theme: 'light', palette: 'hermes-light', accent: 'hermes', swatch: '#f2f2f2' },
   'hermes-black': { label: 'Black', theme: 'dark', palette: 'hermes-black', accent: 'code', swatch: '#000000' },
-  claude: { label: 'Sand', theme: 'light', palette: 'claude', accent: 'coral', swatch: '#f3f0e8' },
-  'claude-dark': { label: 'Sand Dark', theme: 'dark', palette: 'claude-dark', accent: 'coral', swatch: '#262624' },
-  daylight: { label: 'Daylight', theme: 'light', palette: 'daylight', accent: 'lime', swatch: '#e7edfa' },
-  mist: { label: 'Mist', theme: 'light', palette: 'mist', accent: 'sky', swatch: '#eceff4' },
-  grape: { label: 'Grape', theme: 'light', palette: 'grape', accent: 'violet', swatch: '#efeafb' },
-  sunset: { label: 'Sunset', theme: 'light', palette: 'sunset', accent: 'coral', swatch: '#fdeadf' },
-  forest: { label: 'Forest', theme: 'light', palette: 'forest', accent: 'mint', swatch: '#e7f1e9' },
-  midnight: { label: 'Midnight', theme: 'dark', palette: 'midnight', accent: 'lime', swatch: '#15171d' },
-  nebula: { label: 'Nebula', theme: 'dark', palette: 'nebula', accent: 'violet', swatch: '#1a1630' },
-  ocean: { label: 'Ocean', theme: 'dark', palette: 'ocean', accent: 'teal', swatch: '#0d1f26' }
+  'hermes-light': { label: 'Light', theme: 'light', palette: 'hermes-light', accent: 'hermes', swatch: '#f2f2f2' }
 };
 
 /** Briefly enable colour transitions so a theme change fades instead of snapping. */
@@ -158,12 +137,12 @@ function renderThemePresets() {
 }
 
 function applyAccent() {
-  const key = ACCENTS[prefs.accent] ? prefs.accent : 'lime';
+  const key = ACCENTS[prefs.accent] ? prefs.accent : 'hermes';
   const [brand, dim] = ACCENTS[key][resolvedTheme()];
   const root = document.documentElement.style;
   root.setProperty('--brand', brand);
   root.setProperty('--brand-dim', dim);
-  const base = typeof late.Glass !== 'undefined' ? late.Glass.terminalTheme() : TERM_THEMES[resolvedTheme()];
+  const base = TERM_THEMES[resolvedTheme()];
   for (const s of state.sessions) s.term.options.theme = { ...base, cursor: brand };
   document.querySelectorAll('[data-accent]').forEach((b) => {
     const on = b.dataset.accent === key;
@@ -294,27 +273,12 @@ hooks.boot.push(() => {
     });
   }
 
-  const seg = $('accentSeg');
-  if (seg) {
-    seg.innerHTML = Object.entries(ACCENTS)
-      .map(([k, v]) => `<button class="accent-swatch" data-accent="${k}" role="radio" aria-label="${v.label}" title="${v.label}" style="--swatch:${v[resolvedTheme()][0]}"></button>`)
-      .join('');
-    seg.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-accent]');
-      if (!b) return;
-      fadeTheme();
-      prefs.accent = b.dataset.accent;
-      savePrefs();
-      applyAccent();
-    });
-  }
   const toggles = {
     prefNotifications: ['notifications', true],
     prefCloseToTray: ['closeToTray', false],
     prefTranscripts: ['keepTranscripts', true],
     prefProjectDefaults: ['projectDefaultsOff', false, true],
     prefShowPaid: ['showPaidModels', false],
-    prefCalm: ['calm', true],
     prefChat: ['chatView', true]
   };
   for (const [id, [key, fallback, inverted]] of Object.entries(toggles) as [string, [string, boolean, boolean?]][]) {
@@ -325,10 +289,6 @@ hooks.boot.push(() => {
     box.addEventListener('change', () => {
       prefs[key] = inverted ? !box.checked : box.checked;
       savePrefs();
-      if (key === 'calm') {
-        applyTheme();
-        renderHome();
-      }
       if (key === 'chatView' && typeof late.ChatView !== 'undefined') late.ChatView.apply(true);
     });
   }

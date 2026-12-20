@@ -71,14 +71,6 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" /></svg>
           </button>
           <span class="grow"></span>
-          <button class="rail-btn" id="brainBtn" title="Second brain: one graph of every project" aria-label="Second brain">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="7" r="2.2" /><circle cx="18" cy="6" r="2.2" /><circle cx="12" cy="17" r="2.2" /><path d="M7.8 8.2l3 7M16.4 7.6l-3.4 8M8.2 7h7.6" /></svg>
-            <span class="rail-label">Brain</span>
-          </button>
-          <button class="rail-btn" id="browserBtn" title="Agent browser: the window agents use with PC control. Watch it or browse yourself." aria-label="Agent browser">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z" /></svg>
-            <span class="rail-label">Browser</span>
-          </button>
           <button class="rail-btn" id="settingsBtn" title="Settings" aria-label="Settings">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
             <span class="rail-label">Settings</span>
@@ -345,17 +337,12 @@
       <div class="settings-section">
         <h3>Appearance</h3>
         <div class="theme-preset-grid" id="themePresets" role="radiogroup" aria-label="Theme"></div>
-        <p class="note theme-sub">Or set the base mode and accent yourself:</p>
+        <p class="note theme-sub">Or follow your system’s light or dark setting:</p>
         <div class="segmented" id="themeSeg" role="radiogroup" aria-label="Appearance">
           <button class="theme-option" data-theme-opt="system" role="radio">Match system</button>
           <button class="theme-option" data-theme-opt="dark" role="radio">Dark</button>
           <button class="theme-option" data-theme-opt="light" role="radio">Light</button>
         </div>
-        <div class="segmented style-seg" id="styleSeg" role="radiogroup" aria-label="Window style">
-          <button class="theme-option" data-style-opt="glass" role="radio">Liquid glass</button>
-          <button class="theme-option" data-style-opt="solid" role="radio">Solid</button>
-        </div>
-        <div class="accent-seg" id="accentSeg" role="radiogroup" aria-label="Accent colour"></div>
         <div class="term-prefs" id="termPrefs">
           <label class="term-pref-row"><span>Terminal font</span>
             <select id="termFont" class="select" aria-label="Terminal font"></select></label>
@@ -375,8 +362,8 @@
           <label class="term-pref-row"><span>Terminal history</span>
             <select id="termScrollback" class="select" aria-label="Lines of terminal history kept per session"></select></label>
           <label class="term-pref-row"><span>Terminal background</span>
-            <select id="termLook" class="select" aria-label="Terminal background"><option value="clear">Transparent</option><option value="glass">Dark glass</option><option value="solid">Solid</option></select></label>
-          <p class="muted term-look-hint">Transparent follows your window colour. A few CLIs draw as if the screen were dark (a logo can look washed out on a light window); pick Dark glass if one does.</p>
+            <select id="termLook" class="select" aria-label="Terminal background"><option value="clear">Transparent</option><option value="solid">Solid</option></select></label>
+          <p class="muted term-look-hint">Transparent follows your window colour. A few CLIs draw as if the screen were dark (a logo can look washed out on a light window); pick Solid if one does.</p>
           <label class="toggle-row"><input type="checkbox" id="termGpu" /> <span>Draw the terminal with the graphics card (experimental: faster on huge output, but text can look tighter on a 100% display)</span></label>
         </div>
         <div class="stepper">
@@ -429,7 +416,6 @@
         <label class="term-pref-row"><span>Your name (for the greeting)</span>
           <input id="prefName" class="select" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Optional" aria-label="Your name" /></label>
         <label class="toggle-row"><input type="checkbox" id="prefLimitAuto" /> <span>When a free model runs out of usage, continue the chat automatically with the next free model or agent. Nothing paid is ever chosen for you.</span></label>
-        <label class="toggle-row"><input type="checkbox" id="prefCalm" /> <span>Calm layout: a quieter home, with controls that appear on hover</span></label>
         <label class="toggle-row"><input type="checkbox" id="prefChat" /> <span>Show sessions as a chat. The terminal is one click away in the header.</span></label>
         <label class="toggle-row"><input type="checkbox" id="prefNotifications" /> <span>Notify me when a long task finishes in a tab I'm not looking at</span></label>
         <label class="toggle-row"><input type="checkbox" id="prefCloseToTray" /> <span>Keep running in the tray when I close the window</span></label>
@@ -442,34 +428,7 @@
           <button class="btn" id="openUsage">Usage</button>
           <button class="btn" id="openHealth">Health check</button>
           <button class="btn" id="openUpdates">Check for updates</button>
-          <button class="btn" id="openRemote">Remote view</button>
         </div>
-      </div>
-      <div class="settings-section">
-        <h3>Knowledge graph</h3>
-        <p class="note"><a href="https://github.com/safishamsi/graphify" target="_blank" rel="noopener">Graphify</a> (third-party, open source) turns each project into a graph your agents can query. Loop merges them into one second brain: a graph window, plus notes for <a href="https://obsidian.md" target="_blank" rel="noopener">Obsidian</a>. It stays on this PC, in <code>~/.ezcli/second-brain</code>. Loop shows you each command before it runs.</p>
-        <p class="note" id="graphifyStatus">Checking…</p>
-        <p class="note" id="brainStatus">Checking…</p>
-        <div class="row-actions wrap">
-          <button class="btn quiet" id="graphifyInstall">Install Graphify</button>
-          <button class="btn quiet" id="graphifySetup">Add to my agents</button>
-          <button class="btn quiet" id="graphifyBuild">Build this project's graph</button>
-          <button class="btn quiet" id="graphifyOpen">Open project graph</button>
-        </div>
-        <div class="row-actions wrap">
-          <button class="btn quiet" id="brainUpdate">Update second brain</button>
-          <button class="btn quiet" id="brainGraph">Open second brain</button>
-          <button class="btn quiet" id="brainObsidian">Open notes</button>
-          <button class="btn quiet" id="brainInstallObsidian">Install Obsidian (optional)</button>
-        </div>
-        <pre class="install-log" id="graphifyLog" hidden></pre>
-        <label class="toggle-row"><input type="checkbox" id="graphAuto" /> <span>Keep each project’s graph up to date while agents work on it, and fold it into the second brain (needs Graphify installed)</span></label>
-      </div>
-      <div class="settings-section" id="voiceStudioSection">
-        <h3>VoiceStudio</h3>
-        <p class="note">Give your agents a voice. <a href="https://github.com/debpalash/voicestudio" target="_blank" rel="noopener">VoiceStudio</a> is a free app that runs on your computer and does speech, transcription and voice cloning. Loop connects to it while it is open; it does not install it or send it anything itself.</p>
-        <p class="vs-state" id="vsState" role="status"></p>
-        <div class="row-actions" id="vsActions"></div>
       </div>
       <div class="settings-section">
         <h3>Connectors</h3>
@@ -480,46 +439,6 @@
         </div>
       </div>
       <form method="dialog"><button class="btn primary">Done</button></form>
-    </dialog>
-
-    <dialog class="sheet wide create-sheet" id="createSheet" aria-labelledby="createTitle">
-      <div class="create-head">
-        <h2 id="createTitle">Create</h2>
-        <div class="segmented" id="createKind" role="radiogroup" aria-label="What to make">
-          <button type="button" class="theme-option" data-kind="image" role="radio">Picture</button>
-          <button type="button" class="theme-option" data-kind="video" role="radio">Video</button>
-        </div>
-      </div>
-      <p class="note">Made on this computer by <a href="https://github.com/comfyanonymous/ComfyUI" target="_blank" rel="noopener">ComfyUI</a>, the open-source generator. No account, no key, nothing uploaded. Your agents can make pictures and video too: ask one in a chat.</p>
-      <div class="create-setup" id="createSetup">
-        <p id="createSetupText"></p>
-        <ul class="create-needed" id="createNeeded"></ul>
-        <div class="row-actions" id="createSetupActions"></div>
-      </div>
-      <div class="create-form" id="createForm" hidden>
-        <textarea id="createPrompt" rows="3" placeholder="Describe what you want to see" aria-label="Description"></textarea>
-        <div class="create-row">
-          <label id="createModelWrap">Model <select id="createModel" class="select"></select></label>
-          <label>Shape
-            <select id="createShape" class="select">
-              <option value="wide">Wide</option>
-              <option value="square">Square</option>
-              <option value="tall">Tall</option>
-            </select></label>
-          <label id="createLengthWrap" hidden>Length
-            <select id="createLength" class="select">
-              <option value="3">3 seconds</option>
-              <option value="5">5 seconds</option>
-            </select></label>
-          <span class="grow"></span>
-          <button type="button" class="btn quiet" id="createStop" hidden>Stop</button>
-          <button type="button" class="btn primary" id="createGo">Make it</button>
-        </div>
-      </div>
-      <p class="create-status" id="createStatus" role="status"></p>
-      <div class="create-result" id="createResult"></div>
-      <div class="create-recent" id="createRecent"></div>
-      <form method="dialog" class="row-actions end"><button class="btn">Close</button></form>
     </dialog>
 
     <dialog class="sheet wide" id="usageSheet">

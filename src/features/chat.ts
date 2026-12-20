@@ -880,7 +880,7 @@ export const ChatView = {
     if (!this.el) return;
     const s = active();
     const items = s && prefs.chatView !== false ? this.withMedia(s, this.withLive(s, this.model(s))) : [];
-    const on = Boolean(s && items.length && this.st(s).mode !== 'terminal' && !late.Team.isOpen() && !this.stale(s));
+    const on = Boolean(s && items.length && this.st(s).mode !== 'terminal' && !this.stale(s));
     const toggle = $('headView');
     if (toggle) {
       toggle.hidden = !(s && items.length && prefs.chatView !== false);

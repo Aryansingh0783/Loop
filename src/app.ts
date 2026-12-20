@@ -84,11 +84,11 @@ function loadPrefs() {
   }
 }
 export const prefs = loadPrefs();
-// The Hermes look is the default. A window that saved another look before it shipped switches once;
-// Settings > Theme still offers every other palette.
-if (!prefs.hermesLook) {
+// Loop has three looks (Hermes, Black, Light). A window that saved one of the palettes removed in 5.17
+// moves to Hermes.
+if (!prefs.hermesLook || !['hermes', 'hermes-black', 'hermes-light'].includes(prefs.palette)) {
   prefs.hermesLook = true;
-  if (!String(prefs.palette || '').startsWith('hermes')) {
+  {
     prefs.theme = 'dark';
     prefs.palette = 'hermes';
     prefs.accent = 'hermes';
@@ -140,7 +140,7 @@ const TERM_LINES = { compact: 1.15, comfortable: 1.35, relaxed: 1.55 };
  *   glass  a translucent, blurred dark pane
  *   solid  an opaque dark pane
  *  Transparency needs the HTML renderer; the GPU renderer always draws solid. */
-const termLook = () => (prefs.gpu === true ? 'solid' : prefs.termLook || (prefs.termGlass === false ? 'solid' : 'clear'));
+const termLook = () => (prefs.gpu === true || prefs.termLook === 'solid' || (!prefs.termLook && prefs.termGlass === false) ? 'solid' : 'clear');
 
 function cssRgb(value, fallback) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(value).trim());
@@ -162,7 +162,7 @@ function syncTermBackground() {
     ? { ...TERM_LIGHT, background: `rgba(${cssRgb(panel, '255, 255, 255')}, 0)`, cursorAccent: panel }
     : TERM_THEMES.dark;
   const root = document.documentElement.dataset;
-  root.termGlass = look === 'glass' ? 'on' : look === 'clear' ? 'clear' : 'off';
+  root.termGlass = look === 'clear' ? 'clear' : 'off';
 }
 
 export { SCROLLBACK_CHOICES };
@@ -312,21 +312,19 @@ export const resolvedTheme = () => (prefs.theme === 'system' ? (systemDark.match
 /** Palettes are either light or dark. The Light / Dark / Match system switch is a mode, and a
  *  palette from the other mode would leave light text on a white window (or the reverse), so
  *  the matching palette is used instead. The saved choice is kept and returns with its mode. */
-const DARK_PALETTES = new Set(['midnight', 'nebula', 'ocean', 'claude-dark', 'hermes', 'hermes-black']);
+const PALETTES = ['hermes', 'hermes-black', 'hermes-light'];
 function effectivePalette() {
-  const p = prefs.palette || 'hermes';
-  const dark = DARK_PALETTES.has(p);
+  const p = PALETTES.includes(prefs.palette) ? prefs.palette : 'hermes';
   const t = resolvedTheme();
-  if (t === 'dark' && !dark) return p === 'claude' ? 'claude-dark' : p === 'hermes-light' ? 'hermes' : 'midnight';
-  if (t === 'light' && dark) return p === 'claude-dark' ? 'claude' : p.startsWith('hermes') ? 'hermes-light' : 'daylight';
-  return p;
+  if (t === 'light') return 'hermes-light';
+  return p === 'hermes-light' ? 'hermes' : p;
 }
 
 export function applyTheme() {
   const t = resolvedTheme();
   document.documentElement.dataset.theme = t;
   document.documentElement.dataset.palette = effectivePalette();
-  document.documentElement.dataset.layout = prefs.calm === false ? 'dashboard' : 'calm';
+  document.documentElement.dataset.layout = 'calm';
   syncTermBackground();
   for (const s of state.sessions) s.term.options.theme = TERM_THEMES[t];
   document.querySelectorAll('[data-theme-opt]').forEach((b) => {
@@ -1289,7 +1287,6 @@ export async function launch(s) {
     s.cwd = r.cwd;
     s.pcControl = Boolean(r.pcControl);
     s.connectorsActive = r.connectorsActive || [];
-    if (typeof late.Graphify !== 'undefined') late.Graphify.auto(s.cwd);
     if (s.pendingPrompt) {
       // If the CLI never goes quiet, deliver the first message anyway.
       setTimeout(() => deliverPending(s), 10000);
@@ -1747,12 +1744,9 @@ function homeGreeting() {
 export function renderHome() {
   const sp = space();
   const a = agent(prefs.agentId);
-  const hour = new Date().getHours();
-  const hello = hour < 5 ? 'Working late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  const calm = prefs.calm !== false;
-  $('homeTitle').textContent = calm ? homeGreeting() : 'Overview';
-  $('homeGreeting').textContent = calm ? today : `${hello} · ${today}`;
+  $('homeTitle').textContent = homeGreeting();
+  $('homeGreeting').textContent = today;
   $('homeProjectLabel').textContent = sp ? sp.name : 'Choose a folder';
   const projEl = $('homeProject');
   if (projEl) projEl.title = sp ? sp.path : 'Choose a folder';

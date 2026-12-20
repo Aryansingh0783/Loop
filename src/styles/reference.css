@@ -113,14 +113,6 @@
   --muted: var(--ink-soft);
   --faint: var(--ink-faint);
 }
-:root[data-theme='light'][data-style='glass']:root {
-  --glass: #ffffff;
-  --glass-strong: #ffffff;
-  --glass-pane: #15171d;
-  --base: var(--page);
-  --aurora-opacity: 0;
-  --border: var(--line);
-}
 
 /* --------------------------------- home ---------------------------------- */
 :root:root .home h1 {
@@ -300,7 +292,7 @@
 .dash-col-main { flex: 1.35; }
 .dash-col-side { flex: 1; }
 /* Team chat / Web chat mount after the agent grid, inside the side column. */
-:root:root .home-team, :root:root .home-webchat {
+:root:root .home-webchat {
   width: 100%;
   justify-content: center;
   margin-top: 10px;
@@ -500,48 +492,10 @@
 
 /* ------------------------------ palettes -------------------------------- */
 /* Light palettes: recolor the page and the card tints. */
-:root:root:root[data-palette='mist'] {
-  --page: #eceff4; --tint-a: #e6eaf2; --tint-b: #e1edf0; --tint-c: #eef0f5; --tint-d: #e3eaf6;
-}
-:root:root:root[data-palette='grape'] {
-  --page: #efeafb; --tint-a: #ece7f7; --tint-b: #e9e3f6; --tint-c: #f2ecfb; --tint-d: #e4ecfb;
-}
-:root:root:root[data-palette='sunset'] {
-  --page: #fdebe0; --tint-a: #f7e4d4; --tint-b: #fbe6cf; --tint-c: #f9ded9; --tint-d: #f6ead6;
-}
-:root[data-palette='sunset'][data-theme='light']:root { --surface-2: #fdf7f2; }
-:root:root:root[data-palette='forest'] {
-  --page: #e7f1e9; --tint-a: #e0efe3; --tint-b: #dff0e4; --tint-c: #eef3e3; --tint-d: #e2eef0;
-}
 
 /* Dark palettes: flip the page, panels, rail, terminal and ink. */
-:root:root:root[data-palette='midnight'],
-:root:root:root[data-palette='nebula'],
-:root:root:root[data-palette='ocean'] {
-  --ink: #e9eaee; --ink-soft: #a7adbd; --ink-faint: #7b8191;
-  --line: rgb(255 255 255 / 9%);
-}
-:root:root:root[data-palette='midnight'] {
-  --page: #0d0e12; --panel: #16181f; --rail-dark: #0a0b0e; --term-bg: #16181f;
-  --tint-a: #241f30; --tint-b: #1c2a23; --tint-c: #2a2620; --tint-d: #1b2434;
-}
-:root:root:root[data-palette='nebula'] {
-  --page: #120f22; --panel: #1b1733; --rail-dark: #0f0b20; --term-bg: #1b1733;
-  --tint-a: #2a2048; --tint-b: #241b40; --tint-c: #322247; --tint-d: #202a52;
-}
-:root:root:root[data-palette='ocean'] {
-  --page: #07141a; --panel: #0e2029; --rail-dark: #05101700; --rail-dark: #051017; --term-bg: #0e2029;
-  --tint-a: #0f2a33; --tint-b: #0d2e30; --tint-c: #15323a; --tint-d: #10283a;
-}
+
 /* dark palettes reuse the dark-theme surfaces for controls */
-:root[data-palette='midnight']:root,
-:root[data-palette='nebula']:root,
-:root[data-palette='ocean']:root {
-  --surface: var(--panel);
-  --surface-2: color-mix(in srgb, #fff 5%, var(--panel));
-  --raised: color-mix(in srgb, #fff 9%, var(--panel));
-  --text: var(--ink); --muted: var(--ink-soft); --faint: var(--ink-faint);
-}
 
 /* ============================ refinement pass =========================== */
 /* Rows are <button>s, which shrink to fit; the table grid needs the full width
@@ -569,13 +523,6 @@
   background: #ffffff;
   color: #15171d;
   border-color: transparent;
-}
-:root[data-palette='midnight']:root:root .space.active,
-:root[data-palette='nebula']:root:root .space.active,
-:root[data-palette='ocean']:root:root .space.active {
-  background: color-mix(in srgb, var(--brand) 26%, transparent);
-  color: #ffffff;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 55%, transparent);
 }
 
 /* Appearance: give each control group its own breathing room. */
@@ -613,7 +560,6 @@
   margin-bottom: 0;
 }
 :root:root .dash-assets > .dash-section-head { margin-bottom: 0; }
-:root:root .dash-assets > .home-team,
 :root:root .dash-assets > .home-webchat {
   flex: 1 1 calc(50% - 6px);
   margin: 0;
@@ -625,18 +571,15 @@
   font-weight: 600;
   justify-content: center;
 }
-:root:root .dash-assets > .home-team:hover,
 :root:root .dash-assets > .home-webchat:hover {
   background: color-mix(in srgb, var(--text) 13%, transparent);
 }
 
-:root:root .dash-assets > .home-team,
 :root:root .dash-assets > .home-webchat {
   min-height: 42px;
   background: color-mix(in srgb, var(--text) 10%, transparent);
   color: var(--text);
 }
-
 
 /* ================================ QOL ================================== */
 /* Uninstalled agents are clickable (they open the installer); only dim them. */
@@ -655,7 +598,6 @@
   outline-offset: -10px;
   background: color-mix(in srgb, var(--brand) 5%, transparent);
 }
-
 
 /* ============================== your week ============================== */
 .dash-stats {
@@ -732,7 +674,6 @@
   .dash-stats .stat-c { animation-delay: 0.1s; }
 }
 
-
 /* ============================ pins and rows ============================ */
 :root:root .session-trow { cursor: pointer; }
 :root:root .session-trow:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
@@ -770,17 +711,14 @@
 
 /* Team chat / Web chat: a solid, visible tint on every palette (a translucent
    tint disappears on a white panel). */
-:root:root .dash-assets > .home-team,
 :root:root .dash-assets > .home-webchat {
   background: color-mix(in srgb, var(--ink) 8%, var(--panel));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
   color: var(--ink);
 }
-:root:root .dash-assets > .home-team:hover,
 :root:root .dash-assets > .home-webchat:hover {
   background: color-mix(in srgb, var(--ink) 14%, var(--panel));
 }
-
 
 /* ======================= readable secondary text ========================= */
 /* Measured with the contrast audit: hints, labels and chart letters were
@@ -788,12 +726,6 @@
 :root:root:root {
   --ink-faint: #5f657b;
   --ink-soft: #4a5066;
-}
-:root:root:root[data-palette='midnight'],
-:root:root:root[data-palette='nebula'],
-:root:root:root[data-palette='ocean'] {
-  --ink-faint: #99a0b2;
-  --ink-soft: #b4bacb;
 }
 
 /* two last contrast fixes found by the audit */
@@ -814,7 +746,6 @@
   background: color-mix(in srgb, var(--warn) 24%, transparent);
   font-weight: 600;
 }
-
 
 /* ===================== responsive: react to the space the dashboard really has ===================== */
 /* The file explorer can dock beside the dashboard, so window-width media queries are wrong here. */
@@ -845,7 +776,6 @@
   .stat-value { font-size: 26px; }
 }
 
-
 /* ============================ motion and greeting ============================ */
 .dash-titles { flex: 1; min-width: 0; }
 .dash-sub {
@@ -873,7 +803,6 @@
 @keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
 @keyframes fade-in { from { opacity: 0; } }
 
-
 /* ================================ undo toast ================================ */
 .toast { align-items: center; }
 .toast-action {
@@ -889,12 +818,8 @@
   font-weight: 650;
   cursor: pointer;
 }
-:root[data-theme='dark']:root .toast-action,
-:root[data-palette='midnight']:root .toast-action,
-:root[data-palette='nebula']:root .toast-action,
-:root[data-palette='ocean']:root .toast-action { color: var(--brand); }
+:root[data-theme='dark']:root .toast-action { color: var(--brand); }
 .toast-action:hover { background: color-mix(in srgb, var(--brand) 30%, transparent); }
-
 
 /* ============================ find in terminal ============================= */
 .terminal-panel { position: relative; }
@@ -944,7 +869,6 @@
 .find-btn:hover { background: rgb(255 255 255 / 12%); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .find-bar.open { animation: none; } }
 
-
 /* ============================ reorder projects ============================= */
 .spaces.reordering { cursor: grabbing; user-select: none; }
 .space { touch-action: none; }
@@ -959,7 +883,6 @@
 .spaces.reordering .space:not(.dragging) { transition: transform 0.16s var(--ease-out); }
 .spaces.reordering .space.shift-up { transform: translateY(-46px); }
 .spaces.reordering .space.shift-down { transform: translateY(46px); }
-
 
 /* ============================ the text window ============================== */
 /* JetBrains Mono ships with the app (SIL Open Font License, vendor/fonts), so the
@@ -1014,7 +937,6 @@
   font-size: 12.5px;
 }
 .select:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-
 
 /* ============================ tabs: never cut a word in half ============================ */
 .tab { container: tab / inline-size; }

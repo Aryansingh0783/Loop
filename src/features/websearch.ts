@@ -165,8 +165,6 @@ export const WebSearch = {
     if (web) parts.push('SEARCH: <query> (only for facts that may have changed since your training: recent events, current prices, versions or office-holders, or a name you do not recognise; never for explanations, advice, code, tuning yourself or this app, or anything you already know)', 'BROWSE: <https address> (open one web page in the in-app browser and read it)');
     if (skills.length) parts.push(`SKILL: <name> (load one of the user's skills: ${skills.slice(0, 60).map((x) => x.name).join(', ')})`);
     if (typeof late.Knowledge !== 'undefined' && late.Knowledge.usable()) parts.push('KNOW: <query> (search the files the user added to Knowledge; use it when the question may be about their own documents or code)');
-    // pictures and video are offered once they are set up (Create in the sidebar), so a model is not told about a tool that cannot work
-    if (typeof late.Create !== 'undefined' && late.Create.usable()) parts.push('IMAGE: <description> (make a picture on this computer when the user asks for one)', 'VIDEO: <description> (make a short silent video clip; it takes several minutes)');
     if (this.terminalOn()) parts.push('RUN: <one PowerShell command> (the user approves it first; use it only when the user asks you to do something on their PC)', 'LIST: <folder path> (see what is in one folder on their PC; the user approves it first)', 'READ: <file path> (read one text file on their PC, the first 64 KB; the user approves it first)');
     const tools = parts.map((p) => p.split(':')[0]);
     if (s.toolsIntro) {
@@ -364,7 +362,7 @@ export const WebSearch = {
         if (got) await this.reply(s, got.msg.replace(/\s*\n\s*/g, ' '), got.note, got.detail);
         else await this.reply(s, 'Knowledge is off or empty, so there are no files to search. Answer as well as you can.', 'Knowledge is off');
       } else if (kind === 'IMAGE' || kind === 'VIDEO') {
-        const made = typeof late.Create !== 'undefined' ? await late.Create.forChat(kind === 'VIDEO' ? 'video' : 'image', arg, s) : { ok: false, text: 'Pictures and video are not available in this build.' };
+        const made = { ok: false, text: 'Pictures and video are not available in this build.' };
         await this.reply(s, made.text, made.ok ? (kind === 'VIDEO' ? 'Started making a video' : 'Made a picture') : (kind === 'VIDEO' ? 'Could not make the video' : 'Could not make the picture'), made.ok ? arg : made.text);
       } else if (kind === 'SKILL') {
         const got = await invoke('local_skill_text', { name: arg }).catch(() => null);

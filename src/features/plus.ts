@@ -1,3 +1,4 @@
+import { openAgentBrowser } from './browser';
 import { $, T, active, addAttachments, addToChat, agent, hooks, invoke, openMenu, prefs, renderHead, savePrefs, space, state, toast } from '../app';
 import { renderConnectors } from './connectors';
 /* The composer's "+" menu: add files or a folder, insert a slash command,
@@ -149,9 +150,7 @@ const Plus = {
         disabled: !s || !(a && a.pc_control) || !pc,
         run: () => pc && pc.click()
       },
-      { label: 'Agent browser', hint: 'the browser agents drive', run: () => $('browserBtn') && $('browserBtn').click() },
-      { label: 'Second brain', hint: 'map of all your projects', run: () => $('brainBtn') && $('brainBtn').click() },
-      { label: 'Knowledge graph settings…', run: () => Plus.openSettings('graphifyStatus') }
+      { label: 'Agent browser', hint: 'the browser agents drive', run: () => openAgentBrowser() }
     ];
     openMenu(anchor, { title: 'Tools', items });
   },

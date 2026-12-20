@@ -886,7 +886,7 @@ hooks.boot.push(() => {
   } catch {
     /* no event bridge: downloads still run, progress just is not shown */
   }
-  const anchor = document.getElementById('browserBtn');
+  const anchor = document.getElementById('settingsBtn');
   if (anchor && !document.getElementById('modelsBtn')) {
     const b = document.createElement('button');
     b.className = 'rail-btn';

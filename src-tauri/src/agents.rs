@@ -858,6 +858,14 @@ pub fn effective_path() -> OsString {
         }
         dirs.extend(well_known_cli_dirs());
     }
+    // Node.js that Loop installed itself (install.rs) comes first: a system Node may be too old for the agents in it
+    #[cfg(not(windows))]
+    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+        let own = home.join(".ezcli").join("node").join("bin");
+        if own.join("node").is_file() {
+            dirs.push(own);
+        }
+    }
     if let Some(p) = std::env::var_os("PATH") {
         dirs.extend(std::env::split_paths(&p));
     }

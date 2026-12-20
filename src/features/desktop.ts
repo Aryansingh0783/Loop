@@ -92,13 +92,13 @@ function applyProjectDefaults(spaceId) {
 /* ------------------------------------------------------------ accent colours */
 
 const ACCENTS = {
-  hermes: { label: 'Hermes', dark: ['#8585ff', '#0000f2'], light: ['#0000f2', '#0000c0'] },
+  hermes: { label: 'Hermes', dark: ['#9aa4ff', '#4c5bd4'], light: ['#4c5bd4', '#3b48b8'] },
   code: { label: 'Code blue', dark: ['#3794ff', '#0078d4'], light: ['#005fb8', '#004c94'] }
 };
 
 /* The three looks: each sets the base light/dark mode, the palette (hermes.css) and its accent. */
 const THEME_PRESETS = {
-  hermes: { label: 'Hermes', theme: 'dark', palette: 'hermes', accent: 'hermes', swatch: '#0a0a25' },
+  hermes: { label: 'Dark', theme: 'dark', palette: 'hermes', accent: 'hermes', swatch: '#0a0a25' },
   'hermes-black': { label: 'Black', theme: 'dark', palette: 'hermes-black', accent: 'code', swatch: '#000000' },
   'hermes-light': { label: 'Light', theme: 'light', palette: 'hermes-light', accent: 'hermes', swatch: '#f2f2f2' }
 };

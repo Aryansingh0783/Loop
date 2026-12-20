@@ -1481,6 +1481,7 @@ pub fn run() {
             features::notify,
             features::dictate,
             features::launch_folder,
+            features::ui_text_scale,
             features::install_agent,
             features::cancel_install
         ])

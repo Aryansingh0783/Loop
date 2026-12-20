@@ -318,6 +318,63 @@ pub fn folder_arg(args: impl Iterator<Item = String>) -> Option<String> {
         .filter(|a| !a.is_empty())
 }
 
+/* ------------------------------------------------------------ interface size */
+
+/// The desktop's own text-size setting (1.0 when none is set): Cinnamon's or GNOME's text scaling factor on
+/// Linux, "Make text bigger" on Windows. CSS pixels ignore both, so the window scales its UI by it.
+#[tauri::command]
+pub async fn ui_text_scale() -> f64 {
+    tauri::async_runtime::spawn_blocking(text_scale).await.unwrap_or(1.0)
+}
+
+fn text_scale() -> f64 {
+    let raw = text_scale_raw().unwrap_or(1.0);
+    if raw.is_finite() { raw.clamp(0.5, 3.0) } else { 1.0 }
+}
+
+#[cfg(target_os = "linux")]
+fn text_scale_raw() -> Option<f64> {
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_lowercase();
+    let schema = if desktop.contains("cinnamon") { "org.cinnamon.desktop.interface" } else { "org.gnome.desktop.interface" };
+    let out = std::process::Command::new("gsettings").args(["get", schema, "text-scaling-factor"]).output().ok()?;
+    parse_scale(&String::from_utf8_lossy(&out.stdout))
+}
+
+#[cfg(windows)]
+fn text_scale_raw() -> Option<f64> {
+    use std::os::windows::process::CommandExt;
+    let out = std::process::Command::new("reg")
+        .args(["query", r"HKCU\SOFTWARE\Microsoft\Accessibility", "/v", "TextScaleFactor"])
+        .creation_flags(0x0800_0000)
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let hex = text.split_whitespace().last()?.trim_start_matches("0x");
+    u32::from_str_radix(hex, 16).ok().map(|p| p as f64 / 100.0)
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
+fn text_scale_raw() -> Option<f64> {
+    None
+}
+
+/// `gsettings` prints a bare double (`1.25`) or, for some keys, a typed one (`double 1.25`).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn parse_scale(s: &str) -> Option<f64> {
+    s.split_whitespace().last()?.parse::<f64>().ok().filter(|v| *v > 0.0)
+}
+
+#[cfg(test)]
+mod scale_tests {
+    #[test]
+    fn gsettings_output_parses() {
+        assert_eq!(super::parse_scale("1.25\n"), Some(1.25));
+        assert_eq!(super::parse_scale("double 1.5"), Some(1.5));
+        assert_eq!(super::parse_scale("No such schema"), None);
+        assert_eq!(super::parse_scale(""), None);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

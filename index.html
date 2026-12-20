@@ -367,6 +367,14 @@
           <label class="toggle-row"><input type="checkbox" id="termGpu" /> <span>Draw the terminal with the graphics card (experimental: faster on huge output, but text can look tighter on a 100% display)</span></label>
         </div>
         <div class="stepper">
+          <span>Interface size</span>
+          <button class="btn" id="uiDown" aria-label="Smaller interface">−</button>
+          <span id="uiSizeLabel">100%</span>
+          <button class="btn" id="uiUp" aria-label="Larger interface">+</button>
+          <button class="btn quiet" id="uiAuto" title="Size the interface for this screen automatically" hidden>Automatic</button>
+        </div>
+        <p class="muted ui-size-hint">Fits your screen and your system's text size automatically. Ctrl + and Ctrl − change it too.</p>
+        <div class="stepper">
           <span>Terminal text</span>
           <button class="btn" id="fontDown" aria-label="Smaller">−</button>
           <span id="fontSizeLabel">13 px</span>

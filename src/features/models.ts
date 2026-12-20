@@ -652,7 +652,7 @@ export const Models = {
         return $e(
           'div',
           { class: 'mrow', title: m.path },
-          $e('div', { class: 'mrow-main' }, $e('div', { class: 'mrow-name', text: m.name }), $e('div', { class: 'mrow-meta', text: [m.quant, this.fmtSize(m.bytes), m.source].filter(Boolean).join(' · ') }), $e('div', { class: 'merror', text: `Cannot be loaded: ${m.problem}. Download it again, or delete it.` })),
+          $e('div', { class: 'mrow-main' }, $e('div', { class: 'mrow-name', text: m.name }), $e('div', { class: 'mrow-meta', text: [m.quant, this.fmtSize(m.bytes), m.source].filter(Boolean).join(' · ') }), $e('div', { class: 'merror', text: `Cannot be loaded: ${m.problem}.` })),
           this.confirmDel === m.path && this.btn('Keep', { 'data-gguf-del-no': true }),
           this.btn(this.confirmDel === m.path ? 'Delete the file?' : 'Delete', { 'data-gguf-del': m.path, title: 'Delete this unreadable file from your PC' })
         );

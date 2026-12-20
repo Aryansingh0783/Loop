@@ -3,9 +3,8 @@
  * conversation, dialogs as plain rectangles. Loaded last; every colour still comes from the theme
  * tokens, so all ten palettes keep working. */
 :root:root:root {
-  --font-sans: var(--font-mono);
-  --claude-sans: var(--font-mono);
-  --claude-serif: var(--font-mono);
+  --claude-sans: var(--font-sans);
+  --claude-serif: var(--font-sans);
   --radius: 3px;
   --o-line: color-mix(in srgb, var(--text) 13%, transparent);
   --o-line-strong: color-mix(in srgb, var(--text) 24%, transparent);
@@ -14,10 +13,10 @@
   --o-r: 3px;
 }
 :root:root:root body, :root:root:root button, :root:root:root input, :root:root:root select, :root:root:root textarea {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   letter-spacing: 0;
 }
-:root:root:root body { font-size: 13px; line-height: 1.55; font-feature-settings: 'calt' 0; }
+:root:root:root body { font-size: 14px; line-height: 1.55; font-feature-settings: 'calt' 0; }
 
 /* ------------------------------------------------------------------ shell */
 :root:root:root .app-body { gap: 0; padding: 0; }

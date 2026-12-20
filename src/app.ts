@@ -17,6 +17,7 @@ import type { Session } from './stores/app';
 import * as Usage from './lib/usage-parser';
 import { isContinuationMode, freshModeId, modelSwitchPlan } from './lib/session-routing';
 import { echoKey } from './core/echo';
+import { fitZoom, totalZoom } from './core/uiscale';
 import { __set_renderChanges, applyExplorerWidth, changeKind, explorerRoot, refreshGit, renderChanges, renderExplorer, setExplorerOpen, startExplorerResize, toggleDir } from './features/explorer';
 
 export { invoke, listen };
@@ -365,7 +366,7 @@ import { agentOnlyMenu, chooseAgent, closeMenu, effortMenu, modeMenu, modelMenu,
  * the core. Each handler runs in isolation: one failing feature never breaks
  * the session plumbing. */
 
-export const hooks = { boot: [], output: [], idle: [], exit: [], launched: [], closing: [], tabs: [], view: [], shortcut: [], sent: [] };
+export const hooks = { boot: [], output: [], idle: [], exit: [], launched: [], closing: [], tabs: [], view: [], shortcut: [], sent: [], zoom: [] };
 function emit(name, ...args) {
   for (const fn of hooks[name] || []) {
     try {
@@ -706,6 +707,20 @@ async function boot() {
 
   applyTheme();
   applyZoom();
+  measureAutoZoom();
+  // moving to another monitor, or changing its scale, re-measures
+  try {
+    let t = 0;
+    const again = () => {
+      clearTimeout(t);
+      t = window.setTimeout(measureAutoZoom, 500);
+    };
+    const w = T.window.getCurrentWindow();
+    w.onScaleChanged(again);
+    w.onMoved(again);
+  } catch {
+    /* no window events outside the app */
+  }
   applyExplorerWidth();
   // 5.14 opened the files panel for everyone once; put it back the way it was for those people, once
   if (prefs.filesBeside) {
@@ -2670,20 +2685,51 @@ export function openUrl(url) {
 
 /* ---------------------------------------------------------- zoom and fonts */
 
+/** The automatic part of the interface size (core/uiscale.ts), measured for the monitor the window is on. */
+let autoZoom = 1;
+export const interfaceZoom = () => totalZoom(autoZoom, prefs.zoom);
 function applyZoom() {
   try {
-    T.webview.getCurrentWebview().setZoom(prefs.zoom);
+    T.webview.getCurrentWebview().setZoom(interfaceZoom());
   } catch {
     /* older runtime without webview zoom */
   }
+  document.documentElement.style.setProperty('--ui-zoom', String(interfaceZoom()));
   setTimeout(fitActive, 60);
+  hooks.zoom.forEach((f) => f());
+}
+async function measureAutoZoom() {
+  let w = 0;
+  let h = 0;
+  try {
+    const m = await T.window.currentMonitor();
+    if (m && m.scaleFactor) {
+      const area = m.workArea && m.workArea.size ? m.workArea.size : m.size;
+      w = area.width / m.scaleFactor;
+      h = area.height / m.scaleFactor;
+    }
+  } catch {
+    /* no window API (tests, a browser): use the screen */
+  }
+  if (!w) {
+    const z = interfaceZoom();
+    w = window.screen.availWidth * z;
+    h = window.screen.availHeight * z;
+  }
+  const text = await invoke('ui_text_scale').catch(() => 1);
+  const next = fitZoom(w, h, Number(text) || 1);
+  if (next !== autoZoom) {
+    autoZoom = next;
+    applyZoom();
+  }
 }
 function zoomBy(d) {
   prefs.zoom = d === 0 ? 1 : Math.min(2, Math.max(0.6, Math.round((prefs.zoom + d) * 10) / 10));
   savePrefs();
   applyZoom();
-  toast(`Zoom ${Math.round(prefs.zoom * 100)}%`);
+  toast(d === 0 ? `Interface size: automatic (${Math.round(interfaceZoom() * 100)}%)` : `Interface size ${Math.round(interfaceZoom() * 100)}%`);
 }
+export { zoomBy };
 function setFontSize(n) {
   prefs.fontSize = Math.min(24, Math.max(9, n));
   savePrefs();
@@ -3060,6 +3106,15 @@ function wire() {
     })
   );
   systemDark.addEventListener('change', () => prefs.theme === 'system' && applyTheme());
+  $('uiDown').addEventListener('click', () => zoomBy(-0.1));
+  $('uiUp').addEventListener('click', () => zoomBy(0.1));
+  $('uiAuto').addEventListener('click', () => zoomBy(0));
+  const uiLabel = () => {
+    $('uiSizeLabel').textContent = `${Math.round(interfaceZoom() * 100)}%`;
+    $('uiAuto').hidden = prefs.zoom === 1;
+  };
+  hooks.zoom.push(uiLabel);
+  uiLabel();
   $('fontDown').addEventListener('click', () => setFontSize(prefs.fontSize - 1));
   $('fontUp').addEventListener('click', () => setFontSize(prefs.fontSize + 1));
   $('reloadAgents').addEventListener('click', reloadAgents);

@@ -305,23 +305,6 @@ export interface MediaJob {
   why: string;
 }
 
-/** `transcripts::Meta` in src-tauri/src/transcripts.rs */
-export interface Meta {
-  id: string;
-  title: string;
-  agentId: string;
-  agentLabel: string;
-  model: string;
-  cwd: string;
-  startedAt: number;
-  endedAt: number;
-  providerSessionId?: string;
-  modelId?: string;
-  modeId?: string;
-  effortId?: string;
-  prompts?: string[];
-}
-
 /** `agents::ModelPricing` in src-tauri/src/agents.rs */
 export interface ModelPricing {
   default?: string | null;
@@ -463,15 +446,32 @@ export interface ToolHealth {
 
 /** `features::TranscriptOut` in src-tauri/src/features.rs */
 export interface TranscriptOut {
-  meta: Meta;
+  meta: TranscriptsMeta;
   text: string;
 }
 
 /** `transcripts::Hit` in src-tauri/src/transcripts.rs */
 export interface TranscriptsHit {
-  meta: Meta;
+  meta: TranscriptsMeta;
   snippets: string[];
   matches: number;
+}
+
+/** `transcripts::Meta` in src-tauri/src/transcripts.rs */
+export interface TranscriptsMeta {
+  id: string;
+  title: string;
+  agentId: string;
+  agentLabel: string;
+  model: string;
+  cwd: string;
+  startedAt: number;
+  endedAt: number;
+  providerSessionId?: string;
+  modelId?: string;
+  modeId?: string;
+  effortId?: string;
+  prompts?: string[];
 }
 
 /** `updater::UpdateInfo` in src-tauri/src/updater.rs */
@@ -581,7 +581,7 @@ export interface Commands {
   /** Scan local transcript stores off the command thread, then hold recognized conversations in memory under opaque ids for the picker. (lib.rs) */
   list_imports: { args: Record<string, never>; result: ImportCatalog };
   /** Every saved session's metadata, newest first (no text, so it is fast). (features.rs) */
-  list_saved_sessions: { args: Record<string, never>; result: Meta[] };
+  list_saved_sessions: { args: Record<string, never>; result: TranscriptsMeta[] };
   /** Install llama.cpp from its official release; progress arrives as `model-download` events with key `llama.cpp`. (lib.rs) */
   llama_install: { args: { cpuOnly?: boolean | null }; result: string };
   /** The newest llama.cpp release that has a build for this PC, for the Update button. (lib.rs) */
@@ -655,7 +655,7 @@ export interface Commands {
   /** Save an image pasted into the composer and return its local path. (lib.rs) */
   save_pasted_image: { args: { data: string; mime: string; workspace?: string | null }; result: string };
   /** features.rs */
-  save_transcript: { args: { meta: Meta; text: string }; result: void };
+  save_transcript: { args: { meta: TranscriptsMeta; text: string }; result: void };
   /** features.rs */
   search_transcripts: { args: { query: string }; result: TranscriptsHit[] };
   /** lib.rs */
@@ -680,6 +680,8 @@ export interface Commands {
   studio_start: { args: Record<string, never>; result: number };
   /** features.rs */
   take_handoff: { args: { id: string }; result: string | null };
+  /** The desktop's own text-size setting (1.0 when none is set): Cinnamon's or GNOME's text scaling factor on Linux, "Make text bigger" on Windows. CSS pixels ignore both, so the window scales its UI by it. (features.rs) */
+  ui_text_scale: { args: Record<string, never>; result: number };
   /** Whether the chat view can read this agent's conversation. Search the web and read the top pages for `query`, as one block of text for a model that has no web access. (lib.rs) */
   web_context: { args: { query: string; today: string }; result: string | null };
   /** One web page as plain text, for a local model that asked to open it. (lib.rs) */
@@ -778,6 +780,7 @@ export const COMMAND_NAMES = [
   'studio_model',
   'studio_start',
   'take_handoff',
+  'ui_text_scale',
   'web_context',
   'web_read',
   'write_text_file'

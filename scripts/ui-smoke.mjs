@@ -354,6 +354,31 @@ if (direct) (async () => {
       return { ok: loose === 0 && opened && pop.hidden, loose, opened, closed: pop.hidden };
     });
     if (!tools.ok) problems.push(`tools popover: ${JSON.stringify(tools)}`);
+    // the session header's context pill, the Usage tab it opens, and the ⋯ actions menu
+    const head = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const st = window.ezcli.state;
+      const s = st.sessions.find((x) => x.id === st.activeId);
+      s.liveUsage = { model: 'Qwen3 27B', plan: 'Pro', contextTokens: 80600, contextWindow: 131072, inputTokens: 41200, outputTokens: 9800, cachedTokens: 22000, turns: 7, limits: [{ label: 'Session', usedPercent: 38, resetsAt: Math.floor(Date.now() / 1000) + 7400 }] };
+      const pill = document.getElementById('headContext');
+      for (let i = 0; i < 40 && (!pill || pill.hidden); i++) await wait(100);
+      const pillText = pill && !pill.hidden ? pill.textContent.trim() : '';
+      const head = document.querySelector('.session-head').getBoundingClientRect();
+      const fits = pill && !pill.hidden && pill.getBoundingClientRect().right <= head.right + 1 && document.getElementById('headMore').getBoundingClientRect().right <= head.right + 1;
+      if (pill) pill.click();
+      await wait(400);
+      const panel = document.querySelector('#explorerContent .usage-panel');
+      const tabOn = document.getElementById('usageTab')?.classList.contains('active');
+      const bars = panel ? panel.querySelectorAll('.meter-track').length : 0;
+      document.getElementById('headMore').click();
+      await wait(200);
+      const items = [...document.querySelectorAll('#menu .header-menu-item .label')].map((e) => e.textContent);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      document.getElementById('explorerClose')?.click();
+      return { pillText, fits, tabOn, bars, items };
+    });
+    if (process.env.SMOKE_DEBUG) console.log("head", JSON.stringify(head));
+    if (head.pillText !== '61% context' || !head.fits || !head.tabOn || head.bars < 2 || !head.items.includes('Restart') || !head.items.includes('Stop')) problems.push(`session header: ${JSON.stringify(head)}`);
     await page.close();
   }
   await browser.close();

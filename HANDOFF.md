@@ -9,6 +9,13 @@ Last updated: 2026-12-15 by Claude (UI overhaul in progress; see the first block
 > **Staleness notice:** sections 0-6 below describe v1.2.1 and are historical. Use the block below
 > for the current state, and `git log` for history between v2.2 and v5.12.
 
+## Stylesheet cleanup (2026-12-20)
+
+- `node scripts/css-dead.mjs [--list|--write]` finds rules that can never match (a palette or layout the app cannot set, or a class or id no code produces). 62 rules were removed this way.
+- `node scripts/style-snap.mjs out.json` records every element's computed style in 150 screens and states; `--compare a.json b.json` proves a stylesheet change altered nothing. Run it in the background (over 2 minutes), after `npm run build`.
+- Whole-file deletion is NOT safe: removing `reference.css` alone changed all 150 states. The legacy layers are live and override each other, so the remaining cleanup has to be rule by rule (remove a batch, compare, bisect on a difference), then fold what survives into the token files.
+- `src/app.ts` split is waiting on the release session's 5.17.2 merge (it edits `sendText`, `reloadAgents` and others there).
+
 ## UI overhaul, in progress (2026-12-15)
 
 The owner asked for "a complete UI overhaul" (this supersedes the older note below that says not to redesign).
@@ -1387,6 +1394,16 @@ when PR 1 started; latest tag `v1.1.0`.
   Knowledge) close the popover first. The box is now two rows: the message,
   then + / mode / Tools / more on the left and Send on the right. ui-smoke
   asserts no `.web-btn` is left in the row and the popover opens and closes.
+
+- **2026-12-20: Session header and context panel.** The session header is now: status dot, title, PC control chip, then the
+  Chat / Terminal switch, a context pill (ring and `61% context`, shown only when the CLI reports a context size) and a `⋯`
+  button. Restart, Stop, Export and Open are out of sight (`visibility: hidden`, still in the page, other code finds them by
+  id); the `⋯` menu clicks them. This also fixes the header overflowing at 1366 px (the actions were pushed off the row).
+  The explorer has a third tab, **Usage** (context window, plan limits, this session's totals; the same readings as the
+  message-box popover, via `usageHtml` exported from `meters.ts`). The pill opens it. `explorer.ts` gained `explorerTabs`, a
+  registry other modules use to add a tab. The message box's own ring is hidden while the pill shows. CSS here uses `order`
+  only, so `chat.ts` was not touched. Files: `features/usage-panel.ts`, `styles/usage-panel.css`. The new always-visible ring
+  text also exposed that calm.css dimmed it to 0.45 opacity (2.3:1); it is now full opacity.
 
 ---
 

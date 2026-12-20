@@ -65,9 +65,6 @@ html[data-layout='calm'] .thread-bottom {
 }
 
 /* Create: while something is being made, Stop takes the place of "Make it" */
-#createStop:not([hidden]) + #createGo {
-  display: none;
-}
 
 /* A picture or clip an agent made, shown in its chat */
 .cm-media {

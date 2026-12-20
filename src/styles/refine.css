@@ -153,11 +153,6 @@
 .suggested-prompt-mark {
   display: none;
 }
-
-:root:root .agent-strip {
-  gap: 8px;
-  margin-top: 26px;
-}
 :root:root .agent-option {
   padding: 6px 12px;
   border-color: transparent;
@@ -231,12 +226,6 @@
 :root:root .home-inner {
   padding: 18px 0 24px;
 }
-:root:root .home-mark {
-  margin-bottom: 10px;
-}
-:root:root .home-mark .mark.big {
-  transform: scale(0.82);
-}
 :root:root .project-trigger {
   margin-bottom: 16px;
 }
@@ -255,10 +244,6 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-:root:root .agent-strip {
-  gap: 6px;
-  margin-top: 18px;
 }
 
 /* ------------------------------------------------------------ "+" menu */

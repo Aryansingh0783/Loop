@@ -1,0 +1,73 @@
+/* The session header and the explorer's Usage tab (features/usage-panel.ts).
+ *
+ * Header, left to right: status dot, title, PC control / connectors chips, then the spacer, the Chat / Terminal
+ * switch, the context pill and the session's actions. Only `order` moves things, so the markup and every script that
+ * finds these buttons by id are untouched. */
+.session-head > .agent-status { order: 0; }
+.session-head > .head-crumb { order: 1; }
+.session-head > .head-title { order: 2; }
+.session-head > .head-chip,
+.session-head > .head-branch { order: 3; }
+.session-head > .grow { order: 4; }
+.session-head > .head-view { order: 5; margin-left: 0; }
+.session-head > .head-context { order: 6; }
+.session-head > .head-more { order: 7; }
+.session-head { position: relative; }
+
+/* what the calm layout fades until the header is hovered stays on screen here: these are the header's two readouts */
+html[data-layout='calm'] .session-head > :is(.head-view, .head-context, .head-more) { opacity: 1 !important; }
+
+/* the ⋯ button, and the actions it stands for: Restart, Stop, Export and Open are out of sight (not removed: other
+ * code finds them by id, and the menu clicks them), so the header never runs out of room */
+.head-more { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.head-more:hover, .head-more[aria-expanded='true'] { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+.head-more:focus-visible { outline: 2px solid var(--brand, #4c5bd4); outline-offset: 1px; }
+.session-head > :is(#actResume, #actRestart, #actStop, #actExport, .open-in) {
+  position: absolute !important; right: 8px; top: 100%; visibility: hidden; pointer-events: none; margin: 0 !important;
+}
+
+/* the context pill: a ring and the figure, quiet until the window is nearly full */
+.head-context:not([hidden]) {
+  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 9px; flex: none; white-space: nowrap;
+  border: 1px solid var(--line, var(--border)); border-radius: 999px; background: transparent; color: var(--muted);
+  font: 500 var(--fs-sm, 13px)/1 var(--h-sans, inherit); font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.head-context:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.head-context:focus-visible { outline: 2px solid var(--brand, #4c5bd4); outline-offset: 2px; }
+.head-context svg { flex: none; }
+.head-context .ring-track { fill: none; stroke: color-mix(in srgb, var(--text) 18%, transparent); stroke-width: 2.4; }
+.head-context .ring-fill { fill: none; stroke: var(--brand, #4c5bd4); stroke-width: 2.4; stroke-linecap: round; }
+.head-context .ring-fill.hot { stroke: #d9822b; }
+.head-context.hot { color: var(--text); border-color: color-mix(in srgb, #d9822b 60%, transparent); }
+:root[data-palette='hermes-light'] .head-context .ring-fill.hot { stroke: #a85a0a; }
+
+/* the title gives way first, then the PC control chip (the same switch is in the message box's Tools) */
+.session-head > .head-title { flex: 1 1 0; min-width: 56px; max-width: max-content; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container shead (max-width: 560px) { .session-head > .head-control { display: none; } }
+
+/* a narrow session: the figure alone, then the ring alone, before anything is pushed off the row */
+@container shead (max-width: 760px) { .head-context span { display: none; } .head-context:not([hidden]) { padding: 0 9px; } }
+
+/* the explorer's Usage tab: the same readings as the message-box popover, on the panel's own surface */
+.usage-panel { padding: 14px 16px 12px; font-size: var(--fs-sm, 13px); color: var(--text); }
+.usage-panel .pop-title { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+.usage-panel .pop-title b { font-size: var(--fs-md, 14px); font-weight: 600; }
+.usage-panel .pop-title span { color: var(--muted); font-size: 12px; }
+.usage-panel .pop-title .pop-plan { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.usage-panel h4 { margin: 18px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.usage-panel .meter-label { color: var(--text); }
+.usage-panel .meter-sub, .usage-panel .meter-pct, .usage-panel .meter-note, .usage-panel .pop-stats dt { color: var(--muted); }
+.usage-panel .pop-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 10px 14px; margin: 0 0 8px; }
+.usage-panel .pop-stats dd { margin: 2px 0 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+.usage-panel .pop-link {
+  display: block; width: 100%; margin-top: 10px; padding: 10px 0 4px; border: 0; border-top: 1px solid var(--line, var(--border));
+  background: none; color: var(--brand); font: inherit; font-weight: 500; text-align: left; cursor: pointer;
+}
+.usage-panel .pop-link:hover { text-decoration: underline; }
+
+/* the header pill says it, so the message box does not repeat the context ring */
+.workspace:has(#headContext:not([hidden])) #ptyUsage { display: none !important; }
+
+/* the context ring in the message box is text: calm.css dims message-box extras until hover, which left "estimated" under 3:1 */
+html[data-layout='calm'] #ptyComposer .composer-row > .usage-ring { opacity: 1 !important; }

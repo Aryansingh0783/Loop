@@ -4,6 +4,9 @@ import { $, ICONS, active, addToChat, basename, esc, fitActive, fmtSize, invoke,
  * to the right of the session. Split out of app.ts; behaviour is unchanged. */
 /* --------------------------------------------------------------- explorer */
 
+/** Tabs other modules add to the explorer (the Usage tab): each draws into #explorerContent. */
+export const explorerTabs: Record<string, () => void> = {};
+
 export function setExplorerOpen(open, { quiet = false } = {}) {
   prefs.explorerOpen = open;
   savePrefs();
@@ -56,7 +59,8 @@ export function renderExplorer(reset = false) {
   document.querySelectorAll('[data-xtab]').forEach((t) => t.classList.toggle('active', t.dataset.xtab === prefs.explorerTab));
   if (ex.view === 'file') return renderFileView();
   if (ex.view === 'diff') return renderDiffView();
-  if (prefs.explorerTab === 'files') renderFiles();
+  if (explorerTabs[prefs.explorerTab]) explorerTabs[prefs.explorerTab]();
+  else if (prefs.explorerTab === 'files') renderFiles();
   else renderChanges();
 }
 

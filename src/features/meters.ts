@@ -122,9 +122,8 @@ const Meters = (() => {
     return `<p class="meter-note">${esc(emptyNote || `${agentLabel} doesn't report plan limits to Loop. Use its own usage command to see them.`)}</p>`;
   }
 
-  function drawPopover() {
-    const s = active();
-    if (!s || !pop) return;
+  /** The markup for one session's usage: the popover and the explorer's Usage tab both show it. */
+  function usageHtml(s) {
     const d = read(s);
     const parts = [];
     parts.push(`<div class="pop-title"><b>${esc(d.agent)}</b>${d.model ? `<span>${esc(d.model)}</span>` : ''}${d.plan ? `<span class="pop-plan">${esc(d.plan)}</span>` : ''}</div>`);
@@ -141,7 +140,13 @@ const Meters = (() => {
       parts.push(`<h4>This session</h4><dl class="pop-stats"><div><dt>Messages</dt><dd>${d.messages}</dd></div><div><dt>Open</dt><dd>${Math.max(0, Math.round((Date.now() - (s.startedAt || Date.now())) / 60000))} min</dd></div></dl>`);
     }
     parts.push(`<button type="button" class="pop-link" data-all>All agents</button>`);
-    pop.innerHTML = parts.join('');
+    return parts.join('');
+  }
+
+  function drawPopover() {
+    const s = active();
+    if (!s || !pop) return;
+    pop.innerHTML = usageHtml(s);
   }
 
   function togglePopover() {
@@ -234,8 +239,12 @@ const Meters = (() => {
     host.scrollIntoView({ block: 'start' });
   }
 
-  return { mountButton, renderButton, remember, openAll, closePopover };
+  return { mountButton, renderButton, remember, openAll, closePopover, usageHtml, read, openAllAgents: openAll };
 })();
+
+export const usageHtml = Meters.usageHtml;
+export const readUsage = Meters.read;
+export const showAllAgents = Meters.openAll;
 
 hooks.boot.push(() => {
   Meters.mountButton();

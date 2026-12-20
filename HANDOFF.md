@@ -1388,6 +1388,16 @@ when PR 1 started; latest tag `v1.1.0`.
   then + / mode / Tools / more on the left and Send on the right. ui-smoke
   asserts no `.web-btn` is left in the row and the popover opens and closes.
 
+- **2026-12-20: Session header and context panel.** The session header is now: status dot, title, PC control chip, then the
+  Chat / Terminal switch, a context pill (ring and `61% context`, shown only when the CLI reports a context size) and a `⋯`
+  button. Restart, Stop, Export and Open are out of sight (`visibility: hidden`, still in the page, other code finds them by
+  id); the `⋯` menu clicks them. This also fixes the header overflowing at 1366 px (the actions were pushed off the row).
+  The explorer has a third tab, **Usage** (context window, plan limits, this session's totals; the same readings as the
+  message-box popover, via `usageHtml` exported from `meters.ts`). The pill opens it. `explorer.ts` gained `explorerTabs`, a
+  registry other modules use to add a tab. The message box's own ring is hidden while the pill shows. CSS here uses `order`
+  only, so `chat.ts` was not touched. Files: `features/usage-panel.ts`, `styles/usage-panel.css`. The new always-visible ring
+  text also exposed that calm.css dimmed it to 0.45 opacity (2.3:1); it is now full opacity.
+
 ---
 
 ## Handoff protocol (READ THIS)

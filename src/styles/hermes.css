@@ -284,7 +284,7 @@
 :root:root:root[data-palette^='hermes'] .chat-col { font-size: var(--fs-md); line-height: 1.6; }
 :root:root:root[data-palette^='hermes'] :is(.cm-body, [data-layout] .cm-body) { font-family: var(--h-sans); font-size: var(--fs-md); }
 :root:root:root[data-palette^='hermes'] .cm-ai::before { content: none; }
-:root:root:root[data-palette^='hermes'] .cm-user { padding: 0; border: 0; background: transparent; display: flex; justify-content: flex-end; }
+:root:root:root[data-palette^='hermes'] .cm-user { padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; align-items: flex-end; }
 :root:root:root[data-palette^='hermes'] .cm-user .cm-bubble,
 :root:root:root[data-palette^='hermes'][data-layout] .cm-bubble {
   border: 0; border-radius: var(--h-r-float) !important; background: var(--h-bubble); padding: 12px 16px; max-width: 75%;
@@ -586,3 +586,23 @@
 /* The header keeps the chat's title and its toggles. The backend and model chips repeated what the composer
  * (model, top right) and the status line (backend) already show, and were cut off mid-word on narrow windows. */
 :root:root:root[data-palette^='hermes'] .session-head > :is(#headAgent, #headModel) { display: none !important; }
+
+/* ------------------------------------------------------- WebKitGTK (Linux)
+ * Found by running the real Linux build, not Chromium. */
+/* the message box draws its own focus ring; the textarea inside it must not add a second box */
+:root:root:root[data-palette^='hermes'] :is(#homeInput, #ptyComposer textarea):is(:focus, :focus-visible) { outline: none; box-shadow: none; border-color: transparent; }
+/* a <form method=dialog> in a button row keeps WebKit's form margin and sits lower than its neighbours */
+:root:root:root[data-palette^='hermes'] .row-actions > form { margin: 0; display: contents; }
+/* first-run setup: the title keeps its padding, and the name is asked once, on the home screen */
+:root:root:root[data-palette^='hermes'] #onboardingSheet > h2 { padding: var(--sp-5) var(--sp-5) var(--sp-1); }
+:root:root:root[data-palette^='hermes'] #onboardingSheet .onboarding-name { display: none; }
+/* Settings: the side panel paints its own background instead of a 264px gradient that drifted from the grid */
+:root:root:root[data-palette^='hermes'][data-layout] #settingsSheet[open] { background: var(--h-stage); }
+:root:root:root[data-palette^='hermes'][data-layout] #settingsSheet > h2,
+:root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-nav { background: var(--h-sidebar); }
+/* The home message box keeps one tool row at any width: the pickers shrink (their text ends in "…") and Start stays put. */
+:root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .composer-row.runconfig { flex-wrap: nowrap; min-width: 0; }
+:root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .pill-group { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+:root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .pill-group > .pill-pick { flex: 0 1 auto; min-width: 0; }
+:root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .pill-pick .pill-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .composer-tools { flex: none; margin-left: auto; }

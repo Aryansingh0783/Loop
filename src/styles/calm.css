@@ -119,9 +119,9 @@ html[data-layout='calm'] .home #continueRow > :nth-child(n+5) { display: none; }
 :root:root[data-layout='calm'] { --rf: #e4e6ec; --rf-strong: #fff; --rf-dim: #a3a9b8; --rf-hover: rgb(255 255 255 / 8%); --rf-active: rgb(255 255 255 / 15%); }
 
 /* ---------------------- wide sidebar (Claude-desktop style) ----------------------
- * Project names sit beside their initials. Below 980px it folds back to icons. */
+ * Project names sit beside their initials. Below 700px it folds back to icons. */
 .space-name { display: none; }
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   :root:root[data-layout='calm'] { --rail-w: 232px; }
   html[data-layout='calm'] .rail { align-items: stretch; padding: 10px 10px; gap: 2px; }
   html[data-layout='calm'] .spaces { align-items: stretch; width: 100%; gap: 2px; }
@@ -149,7 +149,7 @@ html[data-layout='calm'] .home #continueRow > :nth-child(n+5) { display: none; }
 
 /* sidebar session list (calm.js) */
 .rail-sessions { display: none; }
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   html[data-layout='calm'] .rail-sessions { display: flex; flex-direction: column; gap: 1px; width: 100%; margin-top: 14px; overflow-y: auto; min-height: 88px; }
   html[data-layout='calm'] .rail-sessions[hidden] { display: none; }
   /* On a short window the fixed navigation under the list must not squeeze it away: the navigation tightens, and the
@@ -168,12 +168,12 @@ html[data-layout='calm'] .home #continueRow > :nth-child(n+5) { display: none; }
   html[data-layout='calm'] .rail-session .status-dot { position: static; flex: none; }
   html[data-layout='calm'] .rail-session-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-@media (min-width: 980px) and (max-height: 800px) {
+@media (min-width: 700px) and (max-height: 800px) {
   /* three :root so it out-ranks the row height set with :root:root in v4.css, until the sidebar has one stylesheet */
   :root:root:root[data-layout='calm'] .rail-btn:not(.rail-add) { height: 30px; min-height: 30px; }
 }
 
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   /* the sidebar is the session switcher now, so the tab strip steps aside (the + stays) */
   html[data-layout='calm'] #tabs { display: none; }
   html[data-layout='calm'] .rail-session { position: relative; }
@@ -190,7 +190,7 @@ html[data-layout='calm'] .home #continueRow > :nth-child(n+5) { display: none; }
 /* warm charcoal terminal for Sand, matching the rest of the palette */
 
 .rail-new { display: none; }
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   html[data-layout='calm'] .rail-new {
     display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; margin-bottom: 8px; padding: 0 10px;
     border: 0; border-radius: 10px; background: var(--brand); color: #fff; font-size: 13.5px; font-weight: 550; cursor: pointer;
@@ -198,7 +198,7 @@ html[data-layout='calm'] .home #continueRow > :nth-child(n+5) { display: none; }
   html[data-layout='calm'] .rail-new:hover { filter: brightness(1.07); }
 }
 
-@media (min-width: 980px) { html[data-layout='calm'] #tabNew { display: none; } }
+@media (min-width: 700px) { html[data-layout='calm'] #tabNew { display: none; } }
 
 .instructions-sheet { width: min(640px, 92vw); }
 .instructions-sheet textarea { width: 100%; min-height: 260px; margin: 8px 0 12px; padding: 12px 14px; border-radius: 12px; font: 13px/1.55 'JetBrains Mono', Consolas, monospace; resize: vertical; }
@@ -224,7 +224,7 @@ html[data-layout='calm'] .home #homeModel .pill-cap { display: none; }
 html[data-layout='calm'] .home .composer-row.runconfig { gap: 6px; }
 html[data-layout='calm'] .home .pill-group { gap: 4px; }
 
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   html[data-layout='calm'] .rail-new {
     background: transparent; color: var(--rf-strong); font-weight: 500; margin-bottom: 6px;
   }
@@ -247,11 +247,11 @@ html[data-layout='calm'] .home .pill-group { gap: 4px; }
   html[data-layout='calm'] .rail-saved:hover .rail-star,
   html[data-layout='calm'] .rail-saved:focus-within .rail-star { opacity: 1; }
 }
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   html[data-layout='calm'] .space:not(.active) { background: transparent !important; }
   html[data-layout='calm'] .space:not(.active):hover { background: var(--rf-hover) !important; }
 }
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   html[data-layout='calm'] .space { border: 0 !important; box-shadow: none !important; }
 }
 
@@ -322,7 +322,7 @@ html[data-layout='calm'] .home .dash-hero { width: 100%; box-sizing: border-box;
 :root[data-theme='light']:not([data-palette='claude']):root[data-layout='calm'] .space.active .space-name,
 :root[data-theme='light']:not([data-palette='claude']):root[data-layout='calm'] .space.active .space-ini { color: #1d2028; }
 
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   html[data-layout='calm']:not([data-palette='claude'])[data-theme='light'] .space.active { background: #fff !important; }
 }
 

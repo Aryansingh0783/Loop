@@ -1108,7 +1108,7 @@ export async function createSession(agentId, opts: NewSessionOptions = {}) {
       return null;
     }
     if (a.id === 'hermes' && typeof late.Installer !== 'undefined') {
-      late.Installer.open(a.id);
+      late.Installer.open(a.id, { then: () => void createSession(agentId, opts) });
       return null;
     }
     notInstalledToast(a);
@@ -2351,13 +2351,16 @@ export function sendText(s, text, shown?, opts?) {
 function stillInInput(s, head) {
   // Only the last prompt line counts: earlier ones are the CLI echoing messages already sent.
   const b = s.term.buffer.active;
-  for (let i = b.length - 1; i >= Math.max(0, b.length - 8); i--) {
+  // Start at the last row with text: a CLI that draws its input near the top (Hermes) leaves empty rows below it.
+  let last = b.length - 1;
+  while (last > 0 && !(b.getLine(last)?.translateToString(true).trim())) last--;
+  for (let i = last; i >= Math.max(0, last - 8); i--) {
     const line = b.getLine(i);
     if (!line) continue;
     const raw = line.translateToString(true);
     const t = raw.replace(/\s+/g, ' ');
     // A prompt sign ("> text") or the left edge of a boxed input ("│  text", "┃  text").
-    const boxed = /^s*[│┃║]s+(S.*)$/.exec(t);
+    const boxed = /^\s*[│┃║]\s+(\S.*)$/.exec(t);
     const at = boxed ? t.length - boxed[1].length - 2 : t.search(/[>❯›] /);
     if (at < 0) continue;
     if (boxed) {
@@ -2366,7 +2369,7 @@ function stillInInput(s, head) {
       let below = false;
       for (let j = i + 1; j < b.length && j <= i + 3; j++) {
         const nx = b.getLine(j);
-        if (nx && /^s*[╰└╹▀]/.test(nx.translateToString(true))) below = true;
+        if (nx && /^\s*[╰└╹▀]/.test(nx.translateToString(true))) below = true;
       }
       if (!below) continue;
       const col = raw.indexOf(head.slice(0, 8));

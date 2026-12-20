@@ -215,6 +215,17 @@ Every release, newest first.
 - **Agents install on a fresh Linux.** npm agents (Claude Code, Codex, OpenCode, Gemini CLI,
   Freebuff) used to stop when Node.js was missing or too old; Loop now installs Node.js LTS into
   `~/.ezcli/node` first.
+- **Found by running the real Linux build (WebKitGTK):**
+  - The first message to Hermes Agent sat in its input box and was never sent. Loop's check for a
+    lost Enter missed Hermes, because it only looked at the last rows of the screen and two of its
+    patterns had lost their backslashes.
+  - The chat view showed Hermes's status bar, rules and input hint as part of the reply.
+  - The window drifted to a new size on every launch, and could be saved half-made (962 × 480).
+  - The first-run box collapsed and hid its list of agents.
+  - Below 980 px the sidebar lost New chat and the chat list.
+  - The message box wrapped Start onto its own line.
+  - A laptop screen (1366 × 768) now opens maximized.
+  - Installing Hermes from Start now carries on with that chat.
 - **LoRA adapters and unknown model types are explained.** My models marks a LoRA adapter (or a
   file with no model type) instead of offering to start it, and a model llama.cpp cannot load
   because it does not know its type gets a plain explanation.

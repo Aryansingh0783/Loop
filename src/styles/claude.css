@@ -160,8 +160,8 @@ html[data-layout='calm'] #themePresets { grid-template-columns: repeat(auto-fill
 html[data-layout='calm'] .theme-preset { white-space: nowrap; }
 @media (max-height: 560px) { html[data-layout='calm'] #settingsSheet { padding: 18px 22px 12px; } }
 
-/* Under 980 px the sidebar is a narrow icon strip: no labels (they cannot fit; each button has a tooltip), a centred avatar for the account. */
-@media (max-width: 979px) {
+/* Under 700 px the sidebar is a narrow icon strip: no labels (they cannot fit; each button has a tooltip), a centred avatar for the account. */
+@media (max-width: 699px) {
   html[data-layout='calm'] .rail .rail-btn .rail-label { display: none; }
   html[data-layout='calm'] #railAccount { width: 44px; margin: 6px auto; padding: 4px; justify-content: center; }
   html[data-layout='calm'] #railAccount .acct-text { display: none; }

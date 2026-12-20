@@ -5,7 +5,7 @@
 /* ===================== Sand Dark: Claude's dark theme ===================== */
 
 /* both Sand palettes share the flat Claude window */
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   :root[data-palette='claude-dark'][data-layout='calm'] .app-body { gap: 0 !important; padding: 0 !important; }
   :root[data-palette='claude-dark'][data-layout='calm'] .main { border-radius: 0 !important; box-shadow: none !important; border-left: 1px solid var(--line); }
   :root:root[data-palette='claude-dark'][data-layout='calm'] { --rail-w: 256px; }
@@ -153,7 +153,7 @@ dialog.sheet a:hover, .menu a:hover { text-decoration-color: currentColor; }
  * One rhythm for every row: 12px side padding, a 22px leading slot (icon, dot, initials or star),
  * 12px between the slot and the label, 36px rows with 2px between them, 20px between groups, and a
  * 14px inset from the sidebar's own edge so nothing touches its rounded corners. */
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   :root:root[data-layout='calm'] { --rail-w: 256px; }
   :root:root[data-layout='calm'] .rail { box-sizing: border-box; padding: 14px 12px !important; gap: 2px; }
   :root:root[data-layout='calm'] .spaces { gap: 2px; margin-bottom: 4px; }
@@ -245,7 +245,8 @@ dialog.sheet a:hover, .menu a:hover { text-decoration-color: currentColor; }
  * is narrow when the explorer takes space even in a wide window. */
 html[data-layout='calm'] #ptyComposer, html[data-layout='calm'] #homeComposer { container: composer / inline-size; }
 @container composer (max-width: 660px) {
-  .composer-row, .composer-row.runconfig { flex-wrap: wrap !important; row-gap: 4px; }
+  /* the chat's tool row wraps; the home row keeps one line and its pickers shrink (hermes.css) */
+  #ptyComposer .composer-row { flex-wrap: wrap !important; row-gap: 4px; }
   #homeAgent { margin-left: 0 !important; }
   .composer-tools { margin-left: auto !important; }
   #ptyComposer .composer-meta { margin-left: auto; }

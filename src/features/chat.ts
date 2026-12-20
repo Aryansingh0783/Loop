@@ -139,7 +139,7 @@ export const ChatView = {
   clean(lines, ask) {
     // box drawing and block rules, and the em-dash rules Hermes draws (with or without a label: its input box)
     const border = /^[\s─-╿▀-▟]*$|^\s*[—―─━]{3,}(\s.*?\s[—―─━]+)?\s*$/;
-    const chrome = /^\s*\[\s*Prompt:\s*[\d.]+\s*t\/s\s*\|\s*Generation:\s*[\d.]+\s*t\/s\s*\]\s*$|previous cli conversation ended|^\s*(\.\.\.\s*)?press enter to send\s*$|^\s*>>>\s*(send a message.*|\/\w+.*)?$|^\s*set parameter .*$|^\s*set '?(no)?think'? mode.*$|^\s*cleared session context\s*$|use ctrl \+ d or \/bye|esc to (interrupt|cancel)|\? for shortcuts|shift\+tab|ctrl\+[a-z] to|context left|no sandbox|bypass permissions|auto-accept|accept edits|\d+% context|type your message|\/help for|tab to queue|esc again|ctrl\+c again|^\s*[▸▶▾]?\s*(thought|thinking) for \d+|\/ commands\s*·\s*@ files|^\s*—\s*[\d.]+m?s\s*·\s*\d{1,2}:\d{2}/i;
+    const chrome = /^\s*\[\s*Prompt:\s*[\d.]+\s*t\/s\s*\|\s*Generation:\s*[\d.]+\s*t\/s\s*\]\s*$|previous cli conversation ended|^\s*(\.\.\.\s*)?press enter to send\s*$|^\s*>>>\s*(send a message.*|\/\w+.*)?$|^\s*set parameter .*$|^\s*set system message\.?\s*$|^\s*set '?(no)?think'? mode.*$|^\s*cleared session context\s*$|use ctrl \+ d or \/bye|esc to (interrupt|cancel)|\? for shortcuts|shift\+tab|ctrl\+[a-z] to|context left|no sandbox|bypass permissions|auto-accept|accept edits|\d+% context|type your message|\/help for|tab to queue|esc again|ctrl\+c again|^\s*[▸▶▾]?\s*(thought|thinking) for \d+|\/ commands\s*·\s*@ files|^\s*—\s*[\d.]+m?s\s*·\s*\d{1,2}:\d{2}/i;
     const spinner = /^\s*([✢✳✻✽✶·*]\s+\S.*…|[⠀-⣿](\s|$))/;
     const head = String(ask || '').trim().slice(0, 18);
     const out = [];

@@ -6,7 +6,7 @@ import { setKV } from '../core/html';
  *
  *   SEARCH: <query>   search the web, read the top pages, give the model the text
  *   SKILL: <name>     give the model one of your skills (~/.claude/skills)
- *   RUN: <command>    run one PowerShell command on your PC, but only after you click Run on it
+ *   RUN: <command>    run one shell command on your PC (PowerShell on Windows, sh elsewhere), but only after you click Run on it
  *   LIST: <folder>    show what is in one folder, after you click Run on it
  *   READ: <file>      read one text file, after you click Run on it
  *   KNOW: <query>     search the files you added to Knowledge (features/knowledge.js)
@@ -83,6 +83,11 @@ export const WebSearch = {
     return prefs.termMode === 'ask';
   },
 
+  /** The shell RUN commands go to (local_tools::run_command): PowerShell on Windows, sh elsewhere. */
+  shell() {
+    return /windows/i.test(navigator.userAgent) ? 'PowerShell' : 'shell (sh)';
+  },
+
   STOP: new Set('a an the is are was were be been am do does did can could should would will shall may might must i me my we our you your he she it its they them their this that these those of in on at to for from with by about as and or but if so than then there here what which who whom whose when where why how not no yes please tell give show find check search look up latest new current also just more most very really some any all each other into over after before again still even only own same such too s t don now get got has have had one two like want need know think say said ask asked'.split(' ')),
 
   words(text) {
@@ -156,32 +161,48 @@ export const WebSearch = {
     return this.skills;
   },
 
-  /** The note that goes with a message: who the model is, the rules against guessing, and which one-line
-   *  requests it may make. Full the first time (and after a compaction), short after. */
-  async hint(s) {
+  /** The model's standing instructions: who it is, the rules against guessing, and which one-line
+   *  requests it may make. */
+  async instructions(s) {
     const web = this.mode() !== 'off';
     const skills = web || this.terminalOn() ? await this.loadSkills() : [];
     const parts = [];
     if (web) parts.push('SEARCH: <query> (only for facts that may have changed since your training: recent events, current prices, versions or office-holders, or a name you do not recognise; never for explanations, advice, code, tuning yourself or this app, or anything you already know)', 'BROWSE: <https address> (open one web page in the in-app browser and read it)');
     if (skills.length) parts.push(`SKILL: <name> (load one of the user's skills: ${skills.slice(0, 60).map((x) => x.name).join(', ')})`);
     if (typeof late.Knowledge !== 'undefined' && late.Knowledge.usable()) parts.push('KNOW: <query> (search the files the user added to Knowledge; use it when the question may be about their own documents or code)');
-    if (this.terminalOn()) parts.push('RUN: <one PowerShell command> (the user approves it first; use it only when the user asks you to do something on their PC)', 'LIST: <folder path> (see what is in one folder on their PC; the user approves it first)', 'READ: <file path> (read one text file on their PC, the first 64 KB; the user approves it first)');
-    const tools = parts.map((p) => p.split(':')[0]);
-    if (s.toolsIntro) {
-      return { text: ` [Reminder: you are ${s.modelId || 'a local model'}, not Claude. Do not guess.${tools.length ? ` Tools as before (real, run by the app; you do have web access through them, but search only for facts newer than your training): ${tools.join(', ')}; reply with only that one line when you use one.` : ''}]`, tools: tools.length };
-    }
-    s.toolsIntro = true;
+    if (this.terminalOn()) parts.push(`RUN: <one ${this.shell()} command> (the user approves it first; use it only when the user asks you to do something on their PC)`, 'LIST: <folder path> (see what is in one folder on their PC; the user approves it first)', 'READ: <file path> (read one text file on their PC, the first 64 KB; the user approves it first)');
     const who = `You are ${s.modelId || 'a local model'}, running on this PC. You are not Claude, ChatGPT or any other model, even if web results or the conversation mention them.`;
     const rules =
       'Accuracy rules. Work out the answer step by step and check it before you reply. Do not guess: if you are not sure of a fact, say so or look it up. A name, paper, product, person or number you do not recognise may not exist; do not describe it as if it does. Never invent facts, numbers, quotes, links, file names or sources. The web is only for facts newer than your training: do not search for how-to advice, explanations, coding help or questions about yourself, answer those from what you know. When you use web results, say which source each fact came from; if they do not answer the question, say that. Keep answers short and direct.';
-    const use = tools.length ? ` Tools: these are real. The app runs them for you, so you do have web access through them; do not say you cannot browse. Web results the app already fetched appear in square brackets after the user's message; use them. When you need a tool, reply with only one line and nothing else: ${parts.join(' | ')}. Otherwise just answer.` : '';
-    return { text: ` [${who} ${rules}${use}]`, tools: tools.length };
+    const use = parts.length ? ` Tools: these are real. The app runs them for you, so you do have web access through them; do not say you cannot browse. Web results the app already fetched appear in square brackets after the user's message; use them. When you need a tool, reply with only one line and nothing else: ${parts.join(' | ')}. Otherwise just answer.` : '';
+    return { text: `${who} ${rules}${use}`, tools: parts.length };
+  },
+
+  /** Give the model its instructions once, not with every message. Ollama takes them as the session's
+   *  system message (`/set system`), sent again only when they change (web mode, PC control, a new
+   *  process); it keeps them across `/clear`. Other local runners have no such command, so they get the
+   *  instructions in brackets after the first message only. Returns the text to append to this message. */
+  async hint(s) {
+    const ins = await this.instructions(s);
+    if (this.isOllama(s) && s.ptyId) {
+      const key = `${s.ptyId}|${ins.text}`;
+      if (s.systemSet !== key) {
+        await invoke('send_input', { id: s.ptyId, data: `/set system ${ins.text}\r` }).catch(() => {});
+        await sleep(450);
+        s.systemSet = key;
+      }
+      return { text: '', tools: ins.tools };
+    }
+    if (s.toolsIntro === s.ptyId) return { text: '', tools: ins.tools };
+    s.toolsIntro = s.ptyId;
+    return { text: ` [${ins.text}]`, tools: ins.tools };
   },
 
   /** What to send for this message: the question, with web text after it when the mode and the
    *  question call for it, plus the note that lets the model ask for a tool. */
   async augment(s, text) {
     if (!this.applies(s)) return text;
+    await this.cleanPrompt(s);
     const question = String(text).replace(/@\S+/g, ' ').replace(/\s+/g, ' ').trim();
     if (question.length < 4 || question.startsWith('/')) return text;
     const flat = text.replace(/\s*\n\s*/g, ' ');
@@ -277,6 +298,7 @@ export const WebSearch = {
       await invoke('send_input', { id: s.ptyId, data: '/clear\r' }).catch(() => {});
       await sleep(1500);
       s.toolsIntro = false;
+      s.systemSet = '';
       s.ctxExtra = 0;
       s.webText = '';
       s.webAsked = 0;
@@ -440,6 +462,28 @@ export const WebSearch = {
     return list;
   },
 
+  /** Ollama can be left at its "..." continuation prompt (seen right after the first reply on Linux). Typed
+   *  there, `/set` commands and the next message become one long pasted message to the model instead of
+   *  commands. Ctrl+C returns it to a clean ">>>" prompt without ending the session. */
+  async cleanPrompt(s) {
+    if (!this.isOllama(s) || !s.ptyId || !s.term || s.working) return;
+    const buf = s.term.buffer.active;
+    let last = '';
+    for (let i = buf.length - 1; i >= 0 && i >= buf.length - 40; i--) {
+      const line = buf.getLine(i);
+      const t = line ? line.translateToString(true).trim() : '';
+      if (t) {
+        last = t;
+        break;
+      }
+    }
+    if (!/^\.\.\.(\s|$)/.test(last)) return;
+    await invoke('send_input', { id: s.ptyId, data: '\x03' }).catch(() => {});
+    await sleep(500);
+    // the redrawn prompt briefly reads as activity; let it settle so tuning and effort are not skipped
+    for (let i = 0; i < 16 && s.working; i++) await sleep(250);
+  },
+
   /* ----------------------------------------------------------- accuracy tuning */
 
   /** Settings that make a model steadier and less inclined to invent: low randomness, a tight pool of
@@ -531,6 +575,7 @@ export const WebSearch = {
     }
     s.effortId = next.id;
     s.toolsIntro = false;
+    s.systemSet = '';
     this.sync();
     await restartSession(s);
   },
@@ -613,7 +658,7 @@ export const WebSearch = {
     t.hidden = false;
     t.dataset.mode = this.terminalOn() ? 'auto' : 'off';
     setKV(t, this.terminalOn() ? 'PC control: ask' : 'PC control: off');
-    t.title = 'When on, the model can propose a PowerShell command. You see it and click Run, or Skip.';
+    t.title = `When on, the model can propose a ${this.shell()} command. You see it and click Run, or Skip.`;
     let e = document.getElementById('btnEffort');
     if (!e) {
       e = document.createElement('button');

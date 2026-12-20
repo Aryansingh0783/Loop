@@ -1,0 +1,89 @@
+/* Design tokens: the one place the three current looks (Hermes, Hermes Light, Black) are defined.
+ *
+ * Components read these (or the legacy names that hermes.css now aliases to them); a look is a table of
+ * values and nothing else. Add or change a colour here, not in a component sheet. Values are the ones the
+ * looks already had, so this file changes no pixel; scripts/css-vars.mjs proves it by comparing every
+ * custom property's value before and after.
+ *
+ *   --tk-ink       text colour; the muted, soft, faint and line tints below are derived from it
+ *   --tk-canvas    the window band and the rail column
+ *   --tk-sidebar   the chat sidebar
+ *   --tk-stage     the conversation stage (the page background)
+ *   --tk-card      cards of grouped rows
+ *   --tk-composer  the message box
+ *   --tk-bubble    your own message
+ *   --tk-slab      New chat, the selected session pill
+ *   --tk-floating  menus, dialogs, popovers (solid)
+ *   --tk-accent    primary actions and selections; --tk-on-accent is the text on it
+ *   --tk-brand-ink thin brand marks
+ *   --tk-online    the "running" dot
+ *
+ * The nine older palettes in styles.css are not migrated yet.
+ */
+:root:root:root[data-palette='hermes'] {
+  --tk-ink: #f2f2f2;
+  --tk-ink-soft: color-mix(in srgb, var(--tk-ink) 70%, transparent);
+  --tk-ink-muted: color-mix(in srgb, var(--tk-ink) 66%, transparent);
+  --tk-ink-faint: color-mix(in srgb, var(--tk-ink) 60%, transparent);
+  --tk-line: color-mix(in srgb, var(--tk-ink) 10%, transparent);
+  --tk-canvas: #08081c;
+  --tk-sidebar: #050419;
+  --tk-stage: #0a0a25;
+  --tk-card: #151a41;
+  --tk-composer: #171732;
+  --tk-bubble: #2a2b44;
+  --tk-slab: #21222c;
+  --tk-floating: #0d0d1e;
+  --tk-surface-2: color-mix(in srgb, #fff 5%, var(--tk-stage));
+  --tk-raised: color-mix(in srgb, #fff 9%, var(--tk-stage));
+  --tk-accent: #0000f2;
+  --tk-on-accent: #f2f2f2;
+  --tk-brand-ink: #8585ff;
+  --tk-online: color-mix(in srgb, #00f279 60%, transparent);
+  --tk-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+}
+:root:root:root[data-palette='hermes-light'] {
+  --tk-ink: #12122a;
+  --tk-ink-soft: color-mix(in srgb, var(--tk-ink) 80%, transparent);
+  --tk-ink-muted: color-mix(in srgb, var(--tk-ink) 72%, transparent);
+  --tk-ink-faint: color-mix(in srgb, var(--tk-ink) 64%, transparent);
+  --tk-line: color-mix(in srgb, var(--tk-ink) 10%, transparent);
+  --tk-canvas: #ebebf1;
+  --tk-sidebar: #f7f7f9;
+  --tk-stage: #ffffff;
+  --tk-card: color-mix(in srgb, #000 5%, #ffffff);
+  --tk-composer: #ffffff;
+  --tk-bubble: #ececf4;
+  --tk-slab: color-mix(in srgb, var(--tk-ink) 5%, #ffffff);
+  --tk-floating: #ffffff;
+  --tk-surface-2: #f6f6fa;
+  --tk-raised: #ffffff;
+  --tk-accent: #0000f2;
+  --tk-on-accent: #f2f2f2;
+  --tk-brand-ink: #0000f2;
+  --tk-online: #0f6d4a;
+  --tk-shadow: 0 12px 36px rgb(18 20 38 / 0.14);
+}
+/* Black: true-black surfaces and neutral greys, with VS Code's blue as the accent. */
+:root:root:root[data-palette='hermes-black'] {
+  --tk-ink: #e6e6e6;
+  --tk-ink-soft: color-mix(in srgb, var(--tk-ink) 72%, transparent);
+  --tk-ink-muted: color-mix(in srgb, var(--tk-ink) 66%, transparent);
+  --tk-ink-faint: color-mix(in srgb, var(--tk-ink) 60%, transparent);
+  --tk-line: color-mix(in srgb, var(--tk-ink) 12%, transparent);
+  --tk-canvas: #000000;
+  --tk-sidebar: #000000;
+  --tk-stage: #000000;
+  --tk-card: #111111;
+  --tk-composer: #0e0e0e;
+  --tk-bubble: #1e1e1e;
+  --tk-slab: #171717;
+  --tk-floating: #0c0c0c;
+  --tk-surface-2: #0d0d0d;
+  --tk-raised: #161616;
+  --tk-accent: #0078d4;
+  --tk-on-accent: #ffffff;
+  --tk-brand-ink: #3794ff;
+  --tk-online: #3fb950;
+  --tk-shadow: 0 16px 48px rgb(0 0 0 / 0.8);
+}

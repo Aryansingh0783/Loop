@@ -47,6 +47,10 @@ coordinate actions need a prior screenshot and Finder automation permission to f
    hack in `calm.css`; give it one stylesheet like `session-head.css`.
 2. Tokens: `--faint` / `--ink-faint` are defined per theme in `styles.css`, `refine.css`, `reference.css`,
    `v4.css`. They are layered by palette, so merge them one palette at a time with `npm run contrast` + `shots-diff`.
+   **Started:** `src/styles/tokens.css` now holds the Hermes, Hermes Light and Black values (`--tk-*`), and the three
+   palette blocks in `hermes.css` alias their legacy variables to it (zero pixels changed: `shots-diff` identical,
+   `scripts/css-vars.mjs --compare` shows no custom property changed). Next: the nine older palettes in `styles.css`, then
+   point component rules at `--tk-*` and delete the per-sheet redefinitions. Use `scripts/css-vars.mjs` as the gate.
 3. Restyle Models / Settings / Create dialogs, chat typography and home.
 4. Keep splitting `app.ts` (about 3,300 lines): attachments, onboarding/import sheets, shortcuts, spaces.
    Method: move a block, add `export` to what it needs, re-export from app.ts, `tsc`, smoke, `shots-diff` = 0.

@@ -17,8 +17,8 @@
 
 /* ------------------------------------------------------------------ tokens */
 :root:root:root[data-palette^='hermes'] {
-  --h-blue: #0000f2;
-  --h-on-brand: #f2f2f2;
+  --h-blue: var(--tk-accent);
+  --h-on-brand: var(--tk-on-accent);
   --h-display: 'Oswald', var(--h-sans);
   --h-sans: 'Mona Sans', 'Inter Variable', system-ui, sans-serif;
   --h-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -31,71 +31,71 @@
   --o-r: var(--h-r-control);
 }
 :root:root:root[data-palette='hermes'] {
-  --page: #08081c; --panel: #0a0a25; --rail-dark: #050419; --term-bg: #0a0a25;
+  --page: #08081c; --panel: var(--tk-stage); --rail-dark: #050419; --term-bg: var(--tk-stage);
   --tint-a: #151a41; --tint-b: #131229; --tint-c: #171732; --tint-d: #1f1e31;
-  --ink: #f2f2f2; --ink-soft: color-mix(in srgb, #f2f2f2 70%, transparent); --ink-faint: color-mix(in srgb, #f2f2f2 60%, transparent);
-  --bg: #0a0a25; --text: #f2f2f2; --muted: color-mix(in srgb, #f2f2f2 66%, transparent); --faint: color-mix(in srgb, #f2f2f2 60%, transparent);
-  --surface: #0a0a25; --surface-2: color-mix(in srgb, #fff 5%, #0a0a25); --raised: color-mix(in srgb, #fff 9%, #0a0a25);
-  --line: color-mix(in srgb, #f2f2f2 10%, transparent);
-  --h-base: #f2f2f2;
-  --h-canvas: #08081c;      /* the rail column and window band */
-  --h-sidebar: #050419;     /* the chat sidebar */
-  --h-stage: #0a0a25;       /* the conversation stage */
-  --h-card: #151a41;        /* cards of grouped rows */
-  --h-composer: #171732;    /* the composer card */
-  --h-bubble: #2a2b44;      /* your own message */
-  --h-slab: #21222c;        /* New chat slab, selected session pill */
-  --h-floating: #0d0d1e;    /* menus, dialogs, popovers: solid */
-  --h-brand-ink: #8585ff;   /* thin brand marks on navy */
-  --h-online: color-mix(in srgb, #00f279 60%, transparent);
+  --ink: var(--tk-ink); --ink-soft: var(--tk-ink-soft); --ink-faint: var(--tk-ink-faint);
+  --bg: var(--tk-stage); --text: var(--tk-ink); --muted: var(--tk-ink-muted); --faint: var(--tk-ink-faint);
+  --surface: var(--tk-stage); --surface-2: var(--tk-surface-2); --raised: var(--tk-raised);
+  --line: var(--tk-line);
+  --h-base: var(--tk-ink);
+  --h-canvas: var(--tk-canvas);      /* the rail column and window band */
+  --h-sidebar: var(--tk-sidebar);     /* the chat sidebar */
+  --h-stage: var(--tk-stage);       /* the conversation stage */
+  --h-card: var(--tk-card);        /* cards of grouped rows */
+  --h-composer: var(--tk-composer);    /* the composer card */
+  --h-bubble: var(--tk-bubble);      /* your own message */
+  --h-slab: var(--tk-slab);        /* New chat slab, selected session pill */
+  --h-floating: var(--tk-floating);    /* menus, dialogs, popovers: solid */
+  --h-brand-ink: var(--tk-brand-ink);   /* thin brand marks on navy */
+  --h-online: var(--tk-online);
   --h-agent-from: rgb(64 72 255 / 0.28); --h-agent-to: rgb(44 50 195 / 0.18); --h-agent-rim: rgb(133 138 255 / 0.42);
-  --h-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+  --h-shadow: var(--tk-shadow);
 }
 :root:root:root[data-palette='hermes-light'] {
-  --page: #f2f2f2; --panel: #ffffff; --rail-dark: #f2f2f2; --term-bg: #ffffff;
+  --page: #f2f2f2; --panel: var(--tk-stage); --rail-dark: #f2f2f2; --term-bg: var(--tk-stage);
   --tint-a: #ececf4; --tint-b: #f3f3f6; --tint-c: #ebebf3; --tint-d: #e6e6f0;
-  --ink: #12122a; --ink-soft: color-mix(in srgb, #12122a 80%, transparent); --ink-faint: color-mix(in srgb, #12122a 64%, transparent);
-  --bg: #ffffff; --text: #12122a; --muted: color-mix(in srgb, #12122a 72%, transparent); --faint: color-mix(in srgb, #12122a 64%, transparent);
-  --surface: #ffffff; --surface-2: #f6f6fa; --raised: #ffffff;
-  --line: color-mix(in srgb, #12122a 10%, transparent);
-  --h-base: #12122a;
-  --h-canvas: #ebebf1;
-  --h-sidebar: #f7f7f9;
-  --h-stage: #ffffff;
-  --h-card: color-mix(in srgb, #000 5%, #ffffff);
-  --h-composer: #ffffff;
-  --h-bubble: #ececf4;
-  --h-slab: color-mix(in srgb, #12122a 5%, #ffffff);
-  --h-floating: #ffffff;
-  --h-brand-ink: #0000f2;
-  --h-online: #0f6d4a;
+  --ink: var(--tk-ink); --ink-soft: var(--tk-ink-soft); --ink-faint: var(--tk-ink-faint);
+  --bg: var(--tk-stage); --text: var(--tk-ink); --muted: var(--tk-ink-muted); --faint: var(--tk-ink-faint);
+  --surface: var(--tk-stage); --surface-2: var(--tk-surface-2); --raised: var(--tk-raised);
+  --line: var(--tk-line);
+  --h-base: var(--tk-ink);
+  --h-canvas: var(--tk-canvas);
+  --h-sidebar: var(--tk-sidebar);
+  --h-stage: var(--tk-stage);
+  --h-card: var(--tk-card);
+  --h-composer: var(--tk-composer);
+  --h-bubble: var(--tk-bubble);
+  --h-slab: var(--tk-slab);
+  --h-floating: var(--tk-floating);
+  --h-brand-ink: var(--tk-brand-ink);
+  --h-online: var(--tk-online);
   --h-agent-from: rgb(0 0 242 / 0.10); --h-agent-to: rgb(0 0 242 / 0.05); --h-agent-rim: rgb(0 0 242 / 0.28);
-  --h-shadow: 0 12px 36px rgb(18 20 38 / 0.14);
+  --h-shadow: var(--tk-shadow);
 }
 /* Black: true-black surfaces and neutral greys, like VS Code's black themes, with VS Code's blue as the accent.
  * Everything else (layout, type, the composer) is the Hermes look. */
 :root:root:root[data-palette='hermes-black'] {
-  --page: #000000; --panel: #000000; --rail-dark: #000000; --term-bg: #000000;
+  --page: #000000; --panel: var(--tk-stage); --rail-dark: #000000; --term-bg: var(--tk-stage);
   --tint-a: #111111; --tint-b: #0b0b0b; --tint-c: #141414; --tint-d: #1a1a1a;
-  --ink: #e6e6e6; --ink-soft: color-mix(in srgb, #e6e6e6 72%, transparent); --ink-faint: color-mix(in srgb, #e6e6e6 60%, transparent);
-  --bg: #000000; --text: #e6e6e6; --muted: color-mix(in srgb, #e6e6e6 66%, transparent); --faint: color-mix(in srgb, #e6e6e6 60%, transparent);
-  --surface: #000000; --surface-2: #0d0d0d; --raised: #161616;
-  --line: color-mix(in srgb, #e6e6e6 12%, transparent);
-  --h-base: #e6e6e6;
-  --h-canvas: #000000;
-  --h-sidebar: #000000;
-  --h-stage: #000000;
-  --h-card: #111111;
-  --h-composer: #0e0e0e;
-  --h-bubble: #1e1e1e;
-  --h-slab: #171717;
-  --h-floating: #0c0c0c;
-  --h-blue: #0078d4;
-  --h-on-brand: #ffffff;
-  --h-brand-ink: #3794ff;
-  --h-online: #3fb950;
+  --ink: var(--tk-ink); --ink-soft: var(--tk-ink-soft); --ink-faint: var(--tk-ink-faint);
+  --bg: var(--tk-stage); --text: var(--tk-ink); --muted: var(--tk-ink-muted); --faint: var(--tk-ink-faint);
+  --surface: var(--tk-stage); --surface-2: var(--tk-surface-2); --raised: var(--tk-raised);
+  --line: var(--tk-line);
+  --h-base: var(--tk-ink);
+  --h-canvas: var(--tk-canvas);
+  --h-sidebar: var(--tk-sidebar);
+  --h-stage: var(--tk-stage);
+  --h-card: var(--tk-card);
+  --h-composer: var(--tk-composer);
+  --h-bubble: var(--tk-bubble);
+  --h-slab: var(--tk-slab);
+  --h-floating: var(--tk-floating);
+  --h-blue: var(--tk-accent);
+  --h-on-brand: var(--tk-on-accent);
+  --h-brand-ink: var(--tk-brand-ink);
+  --h-online: var(--tk-online);
   --h-agent-from: rgb(0 120 212 / 0.26); --h-agent-to: rgb(0 120 212 / 0.12); --h-agent-rim: rgb(55 148 255 / 0.45);
-  --h-shadow: 0 16px 48px rgb(0 0 0 / 0.8);
+  --h-shadow: var(--tk-shadow);
 }
 /* on pure black, edges carry the structure: a hairline round the sidebar, stage and composer */
 :root:root:root[data-palette='hermes-black'] .main { box-shadow: inset 1px 1px 0 var(--h-ink-10); }

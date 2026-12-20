@@ -82,12 +82,12 @@ Shortcuts are listed under [Keyboard](#keyboard).
 against the SHA-256 published with it, and runs the installer:
 
 ```powershell
-irm https://raw.githubusercontent.com/Aryansingh0783/ezCLI/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Aryansingh0783/Loop/main/install.ps1 | iex
 ```
 
 Then install agents from inside Loop; it sets up Node.js for them if your PC doesn't have it.
 
-Or download from the [Releases page](https://github.com/Aryansingh0783/ezCLI/releases/latest):
+Or download from the [Releases page](https://github.com/Aryansingh0783/Loop/releases/latest):
 
 | Platform | File |
 | --- | --- |
@@ -129,7 +129,7 @@ builds one locally: it downloads the official `.deb` from this repo's releases a
 repackages it for pacman, so there's no Rust/Node toolchain to install:
 
 ```bash
-git clone --depth 1 https://github.com/Aryansingh0783/ezCLI.git
+git clone --depth 1 https://github.com/Aryansingh0783/Loop.git
 cd ezCLI/packaging/arch
 makepkg -si
 ```
@@ -1188,7 +1188,7 @@ Prerequisites:
 Then:
 
 ```bash
-git clone https://github.com/Aryansingh0783/ezCLI.git
+git clone https://github.com/Aryansingh0783/Loop.git
 cd Loop
 npm ci                 # once: build and test tooling (Vite, TypeScript, Vitest); the app ships no Node
 cargo tauri dev        # live window, Rust hot-reload on save

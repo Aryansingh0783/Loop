@@ -1,6 +1,6 @@
 # One-line Loop install for Windows. In PowerShell:
 #
-#   irm https://raw.githubusercontent.com/Aryansingh0783/ezCLI/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/Aryansingh0783/Loop/main/install.ps1 | iex
 #
 # Finds the newest Loop release on GitHub, downloads its Windows installer (.msi), checks it
 # against the SHA-256 published with the release, and runs it. Nothing else is downloaded.
@@ -12,7 +12,7 @@ $ProgressPreference = 'SilentlyContinue'
 # Older Windows PowerShell leaves TLS 1.2 off, and GitHub refuses anything older.
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
-$repo = 'Aryansingh0783/ezCLI'
+$repo = 'Aryansingh0783/Loop'
 Write-Host 'Looking up the latest Loop release...'
 # A release page appears when its build starts, minutes before the installers are attached, so look through
 # the newest few for the first one that already has its Windows installer and checksum.

@@ -1,0 +1,43 @@
+/* The composer's Tools popover (features/tools.ts): the Web / PC control / Thinking / Knowledge toggles behind one button.
+ *
+ *   [+] [GPU ▾] [⚙ Tools 2] [⋯]                                   [Send]
+ *
+ * The button shows how many tools are on. The popover is one solid card of full-width rows; each row keeps the dot
+ * the chips had (filled when on), so on and off never rely on colour alone. */
+:root:root:root #ptyComposer .composer-tools-btn:not([hidden]) {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; margin: 0; border: 0; border-radius: 8px;
+  background: transparent !important; color: var(--muted); font: 500 var(--fs-sm, 13px)/1 var(--h-sans, inherit); white-space: nowrap; cursor: pointer; flex: none; opacity: 1 !important;
+}
+:root:root:root #ptyComposer .composer-tools-btn:hover,
+:root:root:root #ptyComposer .composer-tools-btn[aria-expanded='true'] { background: var(--h-ink-7, rgb(128 128 128 / 14%)) !important; color: var(--text); }
+:root:root:root #ptyComposer .composer-tools-btn:focus-visible { outline: 2px solid var(--brand, #4c5bd4); outline-offset: 1px; }
+.composer-tools-btn .tools-count {
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--tk-accent, #4c5bd4); color: var(--tk-on-accent, #fff);
+  font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.composer-tools-btn .tools-count[hidden] { display: none; }
+
+.tools-pop[hidden] { display: none; }
+.tools-pop {
+  position: fixed; z-index: 60; width: min(320px, calc(100vw - 16px)); padding: 6px; border-radius: 12px;
+  background: var(--tk-floating, #0d0d1e); color: var(--text); border: 1px solid var(--tk-line, rgb(128 128 128 / 22%));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 38%);
+}
+.tools-pop-head { padding: 6px 10px 4px; font-size: var(--fs-xs, 11px); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.tools-pop-list { display: flex; flex-direction: column; gap: 2px; }
+:root:root:root .tools-pop-list .web-btn:not([hidden]) {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; text-align: left;
+  background: transparent !important; color: var(--text); font: 500 var(--fs-md, 14px)/1.3 var(--h-sans, inherit); cursor: pointer;
+}
+:root:root:root .tools-pop-list .web-btn::before {
+  content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; background: transparent; opacity: 0.55;
+}
+:root:root:root .tools-pop-list .web-btn:is([data-mode='auto'], [data-mode='always'])::before { background: var(--h-online, #3ecf8e); border-color: var(--h-online, #3ecf8e); opacity: 1; }
+:root:root:root .tools-pop-list .web-btn:hover { background: var(--h-ink-7, rgb(128 128 128 / 14%)) !important; }
+:root:root:root .tools-pop-list .web-btn:focus-visible { outline: 2px solid var(--brand, #4c5bd4); outline-offset: -2px; }
+.tools-pop-list .web-btn .kv-k { color: var(--muted); }
+.tools-pop-list .web-btn .kv-v { margin-left: auto; font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tools-pop:not([hidden]) { animation: lp-fade 140ms ease-out; }
+}

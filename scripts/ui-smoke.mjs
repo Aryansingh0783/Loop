@@ -339,6 +339,21 @@ if (direct) (async () => {
     if (result.moved) problems.push(`stream: finished blocks moved ${result.moved} times while text was arriving`);
     if (!result.live.shown || result.live.cpu !== 'CPU 41%' || result.live.gpu !== 'GPU 76%' || !/^RAM 11\.2\/32\.0 GB$/.test(result.live.ram) || !/^~\d+(\.\d)? tok\/s$/.test(result.live.tok)) problems.push(`live meters: ${JSON.stringify(result.live)}`);
     if (result.paragraphs < 12) problems.push(`stream: only ${result.paragraphs} of the streamed paragraphs were drawn`);
+    // the Tools popover: the toggles live behind one button, not in a row of chips
+    const tools = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const btn = document.getElementById('ptyTools');
+      const pop = document.getElementById('toolsPop');
+      if (!btn || btn.hidden || !pop) return { ok: false, why: 'no Tools button' };
+      const loose = document.querySelectorAll('#ptyComposer .composer-row > .web-btn').length;
+      btn.click();
+      await wait(50);
+      const opened = !pop.hidden && pop.querySelectorAll('.web-btn:not([hidden])').length >= 2;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await wait(50);
+      return { ok: loose === 0 && opened && pop.hidden, loose, opened, closed: pop.hidden };
+    });
+    if (!tools.ok) problems.push(`tools popover: ${JSON.stringify(tools)}`);
     await page.close();
   }
   await browser.close();

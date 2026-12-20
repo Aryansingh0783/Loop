@@ -1377,6 +1377,17 @@ when PR 1 started; latest tag `v1.1.0`.
   migration by exercising its logic in isolation. `agents.rs`'s separate
   "do not commit" Codex fix remains untouched and uncommitted.
 
+- **2026-12-20: Tools popover and two-row composer.** The chips under the
+  session message box (Web, PC control, Thinking/Accurate, Knowledge) now sit
+  behind one `Tools` button with a count of what is on (`features/tools.ts`,
+  `styles/tools.css`). websearch.ts and knowledge.ts are unchanged: they still
+  create and update their own `.web-btn` buttons; tools.ts moves each one into
+  the popover as it appears (MutationObserver), so handlers, labels and
+  hidden states keep working. Buttons that open their own menu (Thinking,
+  Knowledge) close the popover first. The box is now two rows: the message,
+  then + / mode / Tools / more on the left and Send on the right. ui-smoke
+  asserts no `.web-btn` is left in the row and the popover opens and closes.
+
 ---
 
 ## Handoff protocol (READ THIS)

@@ -143,7 +143,12 @@ export const ChatView = {
     const spinner = /^\s*([✢✳✻✽✶·*]\s+\S.*…|[⠀-⣿](\s|$))/;
     const head = String(ask || '').trim().slice(0, 18);
     const out = [];
+    // Ollama shows a long input over several "... " rows under its ">>> " line (the instructions it
+    // gets once through /set system, a long message): they go with the input, not the answer.
+    let inInput = false;
     for (const raw of lines) {
+      if (inInput && /^\.\.\.( |$)/.test(raw)) continue;
+      inInput = /^\s*>>> \S/.test(raw);
       if (border.test(raw)) {
         if (!raw.trim() || out.length === 0 || out[out.length - 1] !== '') out.push('');
         continue;
@@ -273,7 +278,7 @@ export const ChatView = {
       const l = b.getLine(i);
       if (l) rows.push(l.translateToString(true));
     }
-    return !/sign in|log in|login|authentication required|waiting for auth|api key|trust this|do you trust|press enter to|choose (a|the) |select (a|the) |paste (the )?code|oauth|device code/i.test(rows.join(String.fromCharCode(10)));
+    return !/sign in|log in|login|authentication required|waiting for auth|api key|trust this|do you trust|press enter to|choose (a|the) |select (a|the) |select project|project director|paste (the )?code|oauth|device code/i.test(rows.join(String.fromCharCode(10)));
   },
 
   /** No reply log after a while: the terminal is the honest view. */
@@ -365,7 +370,7 @@ export const ChatView = {
       const l = b.getLine(i);
       if (l) rows.push(l.translateToString(true));
     }
-    return /\((y\/n|yes\/no)\)|\[y\/n\]|press enter|use enter to select|do you want to|enter to confirm|allow this|❯\s*1\./i.test(rows.join('\n'));
+    return /\((y\/n|yes\/no)\)|\[y\/n\]|press enter(?! to send)|use enter to select|do you want to|enter to confirm|allow this|❯\s*1\./i.test(rows.join('\n'));
   },
 
   /* ----------------------------------------------------------- markdown */

@@ -157,7 +157,10 @@ fn method() -> Option<&'static str> {
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        if appimage_path().is_some() {
+        // The releases only carry x86-64 Linux builds; any other machine updates by hand.
+        if std::env::consts::ARCH != "x86_64" {
+            None
+        } else if appimage_path().is_some() {
             Some("appimage")
         } else if installed_by_dpkg() {
             Some("deb")
@@ -213,6 +216,42 @@ fn trusted(url: &str) -> bool {
         .any(|p| url.starts_with(p))
 }
 
+/// Where updates are downloaded. On Linux and macOS this is a folder only this account can open
+/// (not the shared /tmp), so no other user can swap the verified file before it is installed,
+/// which on Linux happens as root. Windows' temp folder is already per-user.
+fn update_dir() -> Result<PathBuf, String> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+        let base = std::env::var_os("XDG_CACHE_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
+            .ok_or("Could not find your home folder to download the update into.")?;
+        let dir = base.join("loop-update");
+        std::fs::create_dir_all(&base).map_err(|e| e.to_string())?;
+        if let Err(e) = std::fs::DirBuilder::new().mode(0o700).create(&dir) {
+            if e.kind() != std::io::ErrorKind::AlreadyExists {
+                return Err(e.to_string());
+            }
+        }
+        let meta = std::fs::symlink_metadata(&dir).map_err(|e| e.to_string())?;
+        // SAFETY: getuid has no preconditions and cannot fail.
+        let uid = unsafe { libc::getuid() };
+        if !meta.is_dir() || meta.uid() != uid {
+            return Err(format!("{} is not a folder owned by you, so the update was not downloaded.", dir.display()));
+        }
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
+        Ok(dir)
+    }
+    #[cfg(not(unix))]
+    {
+        let dir = std::env::temp_dir().join("ezcli-update");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        Ok(dir)
+    }
+}
+
 /// Download the installer and its checksum, verify, and return the local path.
 pub fn download(installer_url: &str, checksum_url: &str, name: &str) -> Result<String, String> {
     if !trusted(installer_url) || !trusted(checksum_url) {
@@ -230,8 +269,7 @@ pub fn download(installer_url: &str, checksum_url: &str, name: &str) -> Result<S
     if expected.len() != 64 || !expected.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err("The release checksum is not a SHA-256 hash.".into());
     }
-    let dir = std::env::temp_dir().join("ezcli-update");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let dir = update_dir()?;
     let path = dir.join(&safe_name);
     let path_s = path.to_string_lossy().into_owned();
     run_curl(&["--max-time", "900", "--max-filesize", &MAX_INSTALLER_BYTES.to_string(), "-o", &path_s, installer_url])?;
@@ -249,7 +287,7 @@ pub fn download(installer_url: &str, checksum_url: &str, name: &str) -> Result<S
 /// has been started. On error nothing was changed and Loop keeps running.
 pub fn install(path: &str) -> Result<bool, String> {
     let p = PathBuf::from(path);
-    let in_update_dir = p.parent() == Some(std::env::temp_dir().join("ezcli-update").as_path());
+    let in_update_dir = update_dir().is_ok_and(|d| p.parent() == Some(d.as_path()));
     if !in_update_dir || !p.is_file() {
         return Err("Only a downloaded update can be installed.".into());
     }
@@ -274,7 +312,12 @@ pub fn install(path: &str) -> Result<bool, String> {
         } else {
             return Err("This update file cannot be installed here.".into());
         };
-        Command::new(&relaunch)
+        // Start the new copy only once this one has exited: Loop allows a single running copy, so a
+        // copy started earlier would hand itself to this one and close, leaving no Loop open.
+        Command::new("sh")
+            .args(["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; exec \"$2\"", "sh"])
+            .arg(std::process::id().to_string())
+            .arg(&relaunch)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

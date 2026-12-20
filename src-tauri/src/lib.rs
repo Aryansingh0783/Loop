@@ -398,6 +398,20 @@ fn start_session(
                 }
             }
         }
+        // Hermes needs a 64k context, but Ollama serves its OpenAI endpoint with a small default one
+        // (4k), so every request fails as "too long". Point Hermes at a copy of the model with a 64k
+        // context instead (it shares the weights, so it costs no disk space).
+        if a.id == "hermes" {
+            if let Some(m) = model_id.strip_prefix("ollama/").filter(|m| !m.is_empty()) {
+                if let Some(big) = ollama_long_context_copy(m) {
+                    if let Some(i) = argv.iter().position(|x| x == "-m") {
+                        if argv.get(i + 1).is_some_and(|x| x == m) {
+                            argv[i + 1] = big;
+                        }
+                    }
+                }
+            }
+        }
         let mut shown = argv.clone();
         let mut extra_env = Vec::new();
 
@@ -641,6 +655,29 @@ fn opencode_has_standalone(resolved: &str) -> bool {
 
 fn help_lists_standalone(help: &str) -> bool {
     help.split(|c: char| c.is_whitespace() || c == ',' || c == '[' || c == ']').any(|w| w == "--standalone")
+}
+
+/// Suffix of the 64k-context copies Loop makes of Ollama models for Hermes.
+pub(crate) const OLLAMA_LONG_SUFFIX: &str = "-loop64k";
+
+/// Make (or refresh) `<model>-loop64k`, the model with a 64k context, and return its name. None if
+/// Ollama could not make it; Hermes then runs on the model as it is.
+fn ollama_long_context_copy(model: &str) -> Option<String> {
+    if model.ends_with(OLLAMA_LONG_SUFFIX) {
+        return Some(model.to_string());
+    }
+    let base: String = model
+        .to_ascii_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-' { c } else { '-' })
+        .collect();
+    let name = format!("{}{OLLAMA_LONG_SUFFIX}", base.trim_matches('-'));
+    let ollama = agents::resolve_command("ollama")?;
+    let file = std::env::temp_dir().join(format!("loop-modelfile-{}", std::process::id()));
+    std::fs::write(&file, format!("FROM {model}\nPARAMETER num_ctx 65536\n")).ok()?;
+    let made = run_catalog_in(&ollama, &["create".into(), name.clone(), "-f".into(), file.to_string_lossy().into_owned()], None);
+    let _ = std::fs::remove_file(&file);
+    made.ok().map(|_| name)
 }
 
 pub(crate) fn run_catalog_in(resolved: &str, args: &[String], dir: Option<&std::path::Path>) -> Result<String, String> {

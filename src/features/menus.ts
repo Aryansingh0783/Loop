@@ -36,6 +36,13 @@ export interface MenuOptions {
   /** Open at this point (a right-click) instead of under the anchor. */
   at?: { x: number; y: number };
 }
+/** Where the pointer last went down, for menus whose anchor has left the screen. */
+const lastPointer = { x: Math.round(window.innerWidth / 2), y: Math.round(window.innerHeight / 3) };
+document.addEventListener('pointerdown', (e) => {
+  lastPointer.x = e.clientX;
+  lastPointer.y = e.clientY;
+}, true);
+
 export function openMenu(anchor, { title, items, search, empty, at }: MenuOptions = {}) {
   const menu = $('menu');
   const draw = (q = '') => {
@@ -66,9 +73,15 @@ export function openMenu(anchor, { title, items, search, empty, at }: MenuOption
   // Fit each picker to the usable side of its anchor. A long live model
   // catalog must scroll inside a framed menu, never spill under the titlebar
   // or leave the selected control detached from its choices.
+  const box = anchor && anchor.getBoundingClientRect();
+  // An anchor that is not on screen (inside a closed popover, or redrawn away) measures 0 x 0 at the
+  // top-left corner; open at the pointer instead.
+  const lost = !box || (!box.width && !box.height);
   const r = at
     ? { left: at.x, right: at.x, top: at.y, bottom: at.y }
-    : anchor.getBoundingClientRect();
+    : lost
+      ? { left: lastPointer.x, right: lastPointer.x, top: lastPointer.y, bottom: lastPointer.y }
+      : box;
   const inset = 10;
   const gap = 6;
   const roomBelow = window.innerHeight - r.bottom - gap - inset;

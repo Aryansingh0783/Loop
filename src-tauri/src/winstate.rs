@@ -58,6 +58,22 @@ pub fn first_size(work_w: f64, work_h: f64) -> (f64, f64, bool) {
     ((work_w * 0.86).min(1280.0), (work_h * 0.88).min(820.0), false)
 }
 
+/// Shrink a secondary window (the agent browser, a web chat) to fit the screen it opened on and
+/// centre it there: their default sizes are taller than a 768-pixel laptop screen.
+pub fn clamp_to_monitor(win: &WebviewWindow) {
+    let Some(m) = win.current_monitor().ok().flatten().or_else(|| win.primary_monitor().ok().flatten()) else { return };
+    let Ok(size) = win.outer_size() else { return };
+    let area = m.work_area();
+    let pw = size.width.min((area.size.width as f64 * 0.92) as u32);
+    let ph = size.height.min((area.size.height as f64 * 0.92) as u32);
+    if (pw, ph) != (size.width, size.height) {
+        let _ = win.set_size(PhysicalSize::new(pw, ph));
+    }
+    let x = area.position.x + (area.size.width.saturating_sub(pw) / 2) as i32;
+    let y = area.position.y + (area.size.height.saturating_sub(ph) / 2) as i32;
+    let _ = win.set_position(PhysicalPosition::new(x, y));
+}
+
 /// Size and centre the window on the monitor it opens on, from that monitor's work area.
 fn fit_to_monitor(win: &WebviewWindow) {
     let Some(m) = win.current_monitor().ok().flatten().or_else(|| win.primary_monitor().ok().flatten()) else { return };

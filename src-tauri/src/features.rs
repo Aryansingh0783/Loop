@@ -219,11 +219,12 @@ pub async fn open_web_chat(provider: String, app: AppHandle) -> Result<(), Strin
         return w.set_focus().map_err(|e| e.to_string());
     }
     let parsed = tauri::Url::parse(url).map_err(|e| e.to_string())?;
-    WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(parsed))
+    let win = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(parsed))
         .title(format!("{title}: Loop web chat"))
         .inner_size(1100.0, 820.0)
         .build()
         .map_err(|e| e.to_string())?;
+    crate::winstate::clamp_to_monitor(&win);
     Ok(())
 }
 

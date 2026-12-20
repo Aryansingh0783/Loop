@@ -98,8 +98,10 @@ Or download from the [Releases page](https://github.com/Aryansingh0783/Loop/rele
 | VS Code | `ezcli-x.y.z.vsix`, then Extensions › … › Install from VSIX |
 
 The app writes its editable config to `~/.ezcli/agents.json` on first run. After that,
-Loop checks for new releases at startup and installs them with one click; an update is
-installed only when its download matches the SHA-256 published with the release.
+Loop checks for new releases at startup. On Windows, macOS, and Linux copies installed from the
+.deb or the AppImage (x86-64), it installs them with one click; other installs, such as the Arch
+package, get a link to the release page. An update is installed only when its download matches
+the SHA-256 published with the release.
 
 The macOS and Linux builds are new and less tested than Windows. PC control and voice
 typing are Windows-only for now.

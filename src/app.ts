@@ -403,6 +403,8 @@ function isMeaningfulTerminalTitle(title) {
   if (!text || text.length >= 80) return false;
   // a full path to a program (llama-cli.exe, a .cmd shim) is not a name for the session
   if (/[\\/]/.test(text) && /\.(exe|cmd|bat|sh)$/i.test(text)) return false;
+  // a status line ("◇ Ready (home)", "✦ Working…") changes with the CLI's state and is not a name
+  if (/^[^\p{L}\p{N}]*\s*(ready|working|thinking|waiting|idle|busy)\b/iu.test(text)) return false;
   // Console hosts title a window "Windows PowerShell", "Administrator: Command
   // Prompt" or a full exe path; none of those name the session.
   const shell = basename(text).toLowerCase().replace(/^administrator:\s*/, '');
@@ -2306,6 +2308,9 @@ function logged(s, text) {
   return s.chat ? s.chat.events.filter((e) => e.kind === 'user' && e.text.trim() === t).length : 0;
 }
 
+/** Local-model runners whose prompt line keeps the message echoed after Enter. */
+const LINE_REPLS = new Set(['ollama', 'ollama-cloud', 'gguf', 'lmstudio']);
+
 /** `shown` is what the chat records as your message when more than `text` is sent (web results). */
 export function sendText(s, text, shown?, opts?) {
   if (!s.ptyId) return Promise.resolve(false);
@@ -2331,6 +2336,10 @@ export function sendText(s, text, shown?, opts?) {
       // "Working" can't tell us: a CLI with text in its box redraws its blinking cursor
       // constantly. Instead, if the same text is still sitting in the box on two checks a second
       // apart, the Enter was lost; press it again (at most twice).
+      // Not for the local-model REPLs (ollama run, llama-cli, lms chat): they echo your message on
+      // the prompt line and leave it there while the model thinks, which looks exactly like a lost
+      // Enter, and an extra Enter there opens a multi-line "..." input that swallows what comes next.
+      if (LINE_REPLS.has(s.agentId)) return;
       const head = text.replace(/\s+/g, ' ').trim().slice(0, 24);
       let presses = 0;
       let seen = 0;
@@ -2580,7 +2589,7 @@ function backendFacts(report) {
 function renderFreeInstalls(report) {
   const box = $('freeInstalls');
   if (!box) return;
-  const missing = ((report && report.freeMissing) || []).map(agent).filter((a) => a && a.install);
+  const missing = ((report && report.freeMissing) || []).map(agent).filter((a) => a && a.install && !a.available);
   box.hidden = !missing.length;
   box.innerHTML = missing.length
     ? `<p class="note">Free agents you can add, right from here, or copy the command for your own terminal:</p>${missing
@@ -3394,6 +3403,7 @@ export async function reloadAgents() {
       prefs.agentId = first ? first.id : null;
     }
     renderHome();
+    renderFreeInstalls(state.backends);
     toast('Agents reloaded from agents.json.', 'ok');
   } catch (err) {
     toast(String(err), 'error');

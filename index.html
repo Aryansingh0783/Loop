@@ -26,17 +26,20 @@
       })();
     </script>
     <style>
-      /* Loading screen: the Loop mark on the window colour. It fades in after 80 ms (so a fast start never flashes it),
+      /* Loading screen: the Loop mark on the window colour. It fades in after 250 ms (so a fast start never flashes it),
        * breathes while the app starts, and fades out when the window is ready. transform and opacity only. */
-      #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--splash-bg, #0a0a25); color: var(--splash-ink, #f2f2f2); transition: opacity 320ms ease; }
-      #splash.done { opacity: 0; pointer-events: none; }
-      #splash svg { width: 84px; height: auto; opacity: 0; animation: splash-in 420ms 80ms ease-out forwards, splash-breathe 2.2s 500ms ease-in-out infinite; }
-      #splash .splash-line { position: absolute; left: 50%; top: calc(50% + 64px); width: 72px; height: 2px; margin-left: -36px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); opacity: 0; animation: splash-in 420ms 300ms ease-out forwards; }
+      html { background: var(--splash-bg, #0a0a25); }
+      /* invisible for the first 250 ms: a start faster than that never shows it, so there is no flash of a bare colour */
+      #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--splash-bg, #0a0a25); color: var(--splash-ink, #f2f2f2); opacity: 0; animation: splash-in-bg 300ms 250ms ease-out forwards; transition: opacity 320ms ease; }
+      #splash.done { opacity: 0 !important; animation: none; pointer-events: none; }
+      @keyframes splash-in-bg { to { opacity: 1; } }
+      #splash svg { width: 84px; height: auto; opacity: 0; animation: splash-in 420ms 300ms ease-out forwards, splash-breathe 2.2s 720ms ease-in-out infinite; }
+      #splash .splash-line { position: absolute; left: 50%; top: calc(50% + 64px); width: 72px; height: 2px; margin-left: -36px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); opacity: 0; animation: splash-in 420ms 520ms ease-out forwards; }
       #splash .splash-line::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 2px; background: currentColor; opacity: 0.7; animation: splash-run 1.3s ease-in-out infinite; }
       @keyframes splash-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
       @keyframes splash-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.045); opacity: 0.78; } }
       @keyframes splash-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-      @media (prefers-reduced-motion: reduce) { #splash svg { animation: splash-in 1ms 80ms forwards; } #splash .splash-line::after { animation: none; width: 100%; opacity: 0.35; } #splash { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { #splash svg { animation: splash-in 1ms 300ms forwards; } #splash .splash-line::after { animation: none; width: 100%; opacity: 0.35; } #splash { transition: none; } }
     </style>
     <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
     <link rel="icon" type="image/png" href="/brand/favicon.png" />
@@ -277,6 +280,12 @@
           <span class="live-usage-metrics" id="liveUsageMetrics"></span>
         </span>
         <span id="stSpeed" hidden></span>
+        <span class="live-stats" id="liveStats" hidden aria-label="Live speed and load">
+          <span id="lsTok" hidden></span>
+          <span id="lsCpu" hidden></span>
+          <span id="lsGpu" hidden></span>
+          <span id="lsRam" hidden></span>
+        </span>
         <span id="stVram" hidden></span>
         <span class="grow"></span>
         <code id="stCwd"></code>

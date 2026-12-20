@@ -36,6 +36,7 @@ mod pc_control;
 mod pc_tools;
 mod pty_mgr;
 mod rag;
+mod live_stats;
 mod system_profile;
 mod transcripts;
 mod usage_live;
@@ -969,6 +970,12 @@ async fn gpu_memory() -> Option<system_profile::GpuMemory> {
     tauri::async_runtime::spawn_blocking(system_profile::gpu_memory).await.ok().flatten()
 }
 
+/// Processor, memory and graphics-card load for the status bar. Off the UI thread: it may run `nvidia-smi`.
+#[tauri::command]
+async fn live_stats() -> live_stats::LiveStats {
+    tauri::async_runtime::spawn_blocking(live_stats::read).await.unwrap_or_default()
+}
+
 /// Scan local transcript stores off the command thread, then hold recognized
 /// conversations in memory under opaque ids for the picker.
 #[tauri::command]
@@ -1392,6 +1399,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            live_stats,
             open_agent_browser,
             agent_browser_follow,
             web_read,

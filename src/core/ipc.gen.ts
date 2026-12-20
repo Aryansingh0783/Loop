@@ -266,6 +266,16 @@ export interface Limit {
   resetsAt: number | null;
 }
 
+/** `live_stats::LiveStats` in src-tauri/src/live_stats.rs */
+export interface LiveStats {
+  cpuPct: number | null;
+  ramUsedMib: number | null;
+  ramTotalMib: number | null;
+  gpuPct: number | null;
+  vramUsedMib: number | null;
+  vramTotalMib: number | null;
+}
+
 /** `usage_live::LiveUsage` in src-tauri/src/usage_live.rs */
 export interface LiveUsage {
   source: string;
@@ -582,6 +592,8 @@ export interface Commands {
   list_imports: { args: Record<string, never>; result: ImportCatalog };
   /** Every saved session's metadata, newest first (no text, so it is fast). (features.rs) */
   list_saved_sessions: { args: Record<string, never>; result: TranscriptsMeta[] };
+  /** Processor, memory and graphics-card load for the status bar. Off the UI thread: it may run `nvidia-smi`. (lib.rs) */
+  live_stats: { args: Record<string, never>; result: LiveStats };
   /** Install llama.cpp from its official release; progress arrives as `model-download` events with key `llama.cpp`. (lib.rs) */
   llama_install: { args: { cpuOnly?: boolean | null }; result: string };
   /** The newest llama.cpp release that has a build for this PC, for the Update button. (lib.rs) */
@@ -731,6 +743,7 @@ export const COMMAND_NAMES = [
   'list_dir',
   'list_imports',
   'list_saved_sessions',
+  'live_stats',
   'llama_install',
   'llama_latest',
   'llama_status',

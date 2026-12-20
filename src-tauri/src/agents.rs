@@ -152,40 +152,6 @@ pub struct Headless {
     pub file_flag: Option<String>,
 }
 
-impl Headless {
-    pub fn uses_file(&self) -> bool {
-        self.input.as_deref() == Some("file") && self.file_flag.is_some()
-    }
-}
-
-/// Arguments for one headless turn: base args, headless args, the model,
-/// edit or read-only args, then the prompt file when the CLI takes one.
-/// Returns None for an agent without a headless recipe.
-pub fn headless_argv(
-    a: &AgentDef,
-    model_id: &str,
-    allow_edits: bool,
-    catalog: Option<&[String]>,
-    prompt_file: Option<&str>,
-) -> Option<Vec<String>> {
-    let h = a.headless.as_ref()?;
-    let mut out = a.args.clone();
-    out.extend(h.args.iter().cloned());
-    if let Some(m) = a.models.iter().find(|v| v.id == model_id) {
-        out.extend(m.args.clone());
-    } else if let (Some(from), Some(cat)) = (&a.models_from, catalog) {
-        if cat.iter().any(|c| c == model_id) {
-            out.extend(catalog_model_args(from, model_id));
-        }
-    }
-    out.extend(if allow_edits { h.edit.clone() } else { h.read_only.clone() });
-    if h.uses_file() {
-        out.push(h.file_flag.clone().unwrap_or_default());
-        out.push(prompt_file?.to_string());
-    }
-    Some(out)
-}
-
 /// Display-only price labels. `default` applies to every model not listed in
 /// `free`; both are "free" or "paid". Model ids match without a `-cloud` /
 /// `:cloud` suffix, so a catalog name and its CLI alias get the same label.
@@ -891,6 +857,14 @@ pub fn effective_path() -> OsString {
             dirs.extend(std::env::split_paths(&p));
         }
         dirs.extend(well_known_cli_dirs());
+    }
+    // Node.js that Loop installed itself (install.rs) comes first: a system Node may be too old for the agents in it
+    #[cfg(not(windows))]
+    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+        let own = home.join(".ezcli").join("node").join("bin");
+        if own.join("node").is_file() {
+            dirs.push(own);
+        }
     }
     if let Some(p) = std::env::var_os("PATH") {
         dirs.extend(std::env::split_paths(&p));
@@ -2267,10 +2241,6 @@ mod tests {
         assert_eq!(build_argv(&hermes, "default", "ollama/other", "", Some(&cat)), ["chat"]);
         assert!(hermes_local_args("ollama/").is_empty() && hermes_local_args("plain").is_empty());
         assert!(model_selection_is_valid(&hermes, "default", Some(&cat)));
-        assert_eq!(
-            headless_argv(&hermes, "ollama/qwen3:8b", false, Some(&cat), Some("p.txt")).unwrap(),
-            ["chat", "--oneshot", "-Q", "--source", "tool", "--provider", "custom", "--base-url", OLLAMA_OPENAI_URL, "--api-key", "ollama", "-m", "qwen3:8b", "--query-file", "p.txt"]
-        );
     }
 
     #[test]

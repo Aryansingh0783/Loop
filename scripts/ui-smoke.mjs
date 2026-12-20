@@ -32,7 +32,7 @@ const WIN_MODEL = 'M:\\AI\\models\\Qwen3.8-27B-Uncensored-Q4_K_M.gguf';
 const POSIX_MODEL = '/home/demo/models/Qwen3-8B-Q4_K_M.gguf';
 
 const SIZES = [[1280, 800], [900, 600], [760, 480]];
-const SCREENS = [['modelsBtn', 'Local models'], ['settingsBtn', 'Settings'], ['helpBtn', 'Keys'], ['brainBtn', 'Brain'], ['createBtn', 'Create']];
+const SCREENS = [['modelsBtn', 'Local models'], ['settingsBtn', 'Settings'], ['helpBtn', 'Keys']];
 
 export function serve() {
   return new Promise((resolve) => {
@@ -132,7 +132,7 @@ if (direct) (async () => {
       await page.waitForTimeout(900);
       const skip = await page.$('text=/explore on my own/');
       if (skip) await skip.click({ timeout: 2000 }).catch(() => {}); // first-run card, when it is showing
-      await page.evaluate((t) => { document.documentElement.dataset.theme = t; document.documentElement.dataset.palette = t === 'dark' ? 'claude-dark' : 'claude'; }, theme);
+      await page.evaluate((t) => { document.documentElement.dataset.theme = t; document.documentElement.dataset.palette = t === 'dark' ? 'hermes' : 'hermes-light'; }, theme);
       const overflow = async (name) => {
         const bad = await page.evaluate(() => {
           const out = [];
@@ -221,43 +221,6 @@ if (direct) (async () => {
           });
           if (report === null) problems.push(`${tag}: Settings has no "Test PC control" button`);
           else if (!/✗ Screenshot: No screenshot tool is installed/.test(report) || !/✓ Mouse and keyboard: .*xdotool/.test(report)) problems.push(`${tag}: the PC control test did not show its report: ${report}`);
-        }
-        if (btn === 'createBtn') {
-          // set up and a model installed: a description becomes a job and the finished picture is shown
-          await page.waitForTimeout(500);
-          await page.fill('#createPrompt', 'a red bicycle');
-          await page.click('#createGo');
-          await page.waitForSelector('#createResult img', { timeout: 8000 }).catch(() => problems.push(`${tag}: Create did not show the finished picture`));
-          const made = await page.evaluate(() => {
-            const q = (window.__calls || []).filter((c) => c[0] === 'media_make').pop();
-            return { asked: q ? q[1] : {}, saved: (document.querySelector('.create-saved') || {}).textContent || '' };
-          });
-          if (made.asked.kind !== 'image' || made.asked.prompt !== 'a red bicycle' || made.asked.checkpoint !== 'sd_xl_base_1.0.safetensors') problems.push(`${tag}: Create asked for the wrong thing: ${JSON.stringify(made.asked)}`);
-          if (!/Pictures/.test(made.saved)) problems.push(`${tag}: Create did not say where the picture was saved`);
-          await overflow('Create/made');
-          // video without its model: the three files are listed with one Download button, and pressing it starts three downloads
-          await page.click('#createKind [data-kind="video"]');
-          await page.waitForTimeout(150);
-          const need = await page.$$eval('#createNeeded li', (l) => l.length);
-          if (need !== 3) problems.push(`${tag}: Create/video listed ${need} files to download, not 3`);
-          await overflow('Create/video');
-          await page.click('[data-create="models"]').catch(() => problems.push(`${tag}: Create/video has no Download button`));
-          await page.waitForTimeout(700);
-          const asked = await page.evaluate(() => (window.__calls || []).filter((c) => c[0] === 'studio_model').map((c) => c[1].id).join(','));
-          if (asked !== 'wan-model,wan-text,wan-vae') problems.push(`${tag}: Create/video downloaded "${asked}"`);
-          await page.evaluate(() => { for (const id of ['wan-model', 'wan-text', 'wan-vae']) window.__emit('model-download', { key: 'studio-model:' + id, state: 'done', bytes: 0, total: 0, path: '', error: '', note: '' }); });
-          // not set up at all: one Set up button, and a download that reports its progress
-          await page.evaluate(() => { window.__studio = 'fresh'; });
-          await page.click('#createKind [data-kind="image"]');
-          await page.waitForTimeout(700);
-          await page.click('[data-create="setup"]').catch(() => problems.push(`${tag}: Create did not offer to set itself up`));
-          await page.evaluate(() => window.__emit('model-download', { key: 'studio', state: 'downloading', bytes: 734003200, total: 0, path: '', error: '', note: '' }));
-          await page.waitForTimeout(150);
-          const prog = await page.$eval('.create-progress', (e) => e.textContent).catch(() => '');
-          if (!/700 MB downloaded/.test(prog)) problems.push(`${tag}: Create set-up progress reads "${prog}"`);
-          await overflow('Create/setup');
-          await page.evaluate(() => { window.__studio = 'ready'; window.__emit('model-download', { key: 'studio', state: 'done', bytes: 0, total: 0, path: '', error: '', note: '' }); });
-          await page.waitForTimeout(500);
         }
         await page.keyboard.press('Escape');
         await page.waitForTimeout(120);
@@ -362,29 +325,8 @@ if (direct) (async () => {
       await wait(150);
       const railBusy = Boolean(document.querySelector('#railSessions .rail-working'));
       await wait(2500);
-      // the agent's tool made a picture: it is shown in this chat, after the reply, and the reply stays where it was
-      const headTop = () => Math.round(col.querySelector('h1, h2, h3').getBoundingClientRect().top + col.parentElement.scrollTop);
-      const before = col ? headTop() : 0;
-      window.__emit('media-made', { path: 'C:/Users/demo/Pictures/ezCLI/ezCLI_00002_.png', prompt: 'a lighthouse at sunset', mime: 'image/png', pty: s.ptyId });
-      await wait(900);
-      const fig = col ? col.querySelector('.cm-media img') : null;
-      const last = col ? col.lastElementChild : null;
-      const media = { shown: Boolean(fig), last: Boolean(last && last.querySelector('.cm-media')), blob: Boolean(fig && fig.src.startsWith('blob:')), alt: fig ? fig.alt : '', stayed: col ? headTop() === before : false };
-      // a picture made from the Create panel (no session) is not put in any chat
-      window.__emit('media-made', { path: 'C:/Users/demo/Pictures/ezCLI/ezCLI_00003_.png', prompt: 'from the panel', mime: 'image/png', pty: '' });
-      await wait(600);
-      media.count = col ? col.querySelectorAll('.cm-media').length : 0;
-      return { railBusy, railIdle, hasCol: Boolean(col), checks, moved, replaced, paragraphs: col ? col.querySelectorAll('p').length : 0, media };
+      return { railBusy, railIdle, hasCol: Boolean(col), checks, moved, replaced, paragraphs: col ? col.querySelectorAll('p').length : 0 };
     });
-    const m = result.media || {};
-    if (!m.shown) problems.push(`media: a picture an agent made was not shown in its chat: ${JSON.stringify(m)}`);
-    else {
-      if (!m.last) problems.push('media: the picture was not placed after the reply');
-      if (!m.blob) problems.push('media: the picture was put in the chat as a data address, not a blob');
-      if (m.alt !== 'a lighthouse at sunset') problems.push(`media: the picture's description reads "${m.alt}"`);
-      if (!m.stayed) problems.push('media: showing the picture moved the reply above it');
-      if (m.count !== 1) problems.push(`media: ${m.count} pictures in the chat; one made from the Create panel should not be there`);
-    }
     if (!result.railBusy) problems.push('rail: the sidebar did not show the session working while a reply arrived');
     if (!result.railIdle) problems.push('rail: the sidebar still said "working" after the reply finished');
     if (!result.hasCol || result.checks < 20) problems.push(`stream: the chat view never showed the streamed reply: ${JSON.stringify(result)}`);
@@ -399,5 +341,5 @@ if (direct) (async () => {
     console.error(`UI smoke test failed (${problems.length}):\n- ${[...new Set(problems)].join('\n- ')}`);
     process.exit(1);
   }
-  console.log(`UI smoke test passed: ${SCREENS.length} screens x ${SIZES.length} sizes x 2 themes, no errors, no overflow; a streamed reply replaced and moved nothing; a picture an agent made shows in its chat.`);
+  console.log(`UI smoke test passed: ${SCREENS.length} screens x ${SIZES.length} sizes x 2 themes, no errors, no overflow; a streamed reply replaced and moved nothing.`);
 })();

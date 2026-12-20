@@ -80,21 +80,6 @@ export interface BackendReport {
   empty: boolean;
 }
 
-/** `graphify::BrainBuilt` in src-tauri/src/graphify.rs */
-export interface BrainBuilt {
-  projects: number;
-  skipped: string[];
-}
-
-/** `graphify::BrainStatus` in src-tauri/src/graphify.rs */
-export interface BrainStatus {
-  projects: number;
-  built: boolean;
-  hasVault: boolean;
-  vault: string;
-  obsidian: boolean;
-}
-
 /** `chat_feed::ChatEvent` in src-tauri/src/chat_feed.rs */
 export interface ChatEvent {
   kind: string;
@@ -205,14 +190,6 @@ export type GitStatus =
 export interface GpuMemory {
   usedMib: number;
   totalMib: number;
-}
-
-/** `graphify::GraphifyStatus` in src-tauri/src/graphify.rs */
-export interface GraphifyStatus {
-  installed: boolean;
-  installer: string | null;
-  graphHtml: string | null;
-  agents: string[];
 }
 
 /** `health::HealthReport` in src-tauri/src/health.rs */
@@ -328,23 +305,6 @@ export interface MediaJob {
   why: string;
 }
 
-/** `transcripts::Meta` in src-tauri/src/transcripts.rs */
-export interface Meta {
-  id: string;
-  title: string;
-  agentId: string;
-  agentLabel: string;
-  model: string;
-  cwd: string;
-  startedAt: number;
-  endedAt: number;
-  providerSessionId?: string;
-  modelId?: string;
-  modeId?: string;
-  effortId?: string;
-  prompts?: string[];
-}
-
 /** `agents::ModelPricing` in src-tauri/src/agents.rs */
 export interface ModelPricing {
   default?: string | null;
@@ -390,21 +350,6 @@ export interface RagHit {
 export interface RagSource {
   path: string;
   passages: number;
-}
-
-/** `remote::RemoteSession` in src-tauri/src/remote.rs */
-export interface RemoteSession {
-  id: string;
-  title: string;
-  agent: string;
-}
-
-/** `remote::RemoteStatus` in src-tauri/src/remote.rs */
-export interface RemoteStatus {
-  enabled: boolean;
-  allowInput: boolean;
-  url: string | null;
-  qrSvg: string | null;
 }
 
 /** `hub::Repo` in src-tauri/src/hub.rs */
@@ -501,24 +446,32 @@ export interface ToolHealth {
 
 /** `features::TranscriptOut` in src-tauri/src/features.rs */
 export interface TranscriptOut {
-  meta: Meta;
+  meta: TranscriptsMeta;
   text: string;
 }
 
 /** `transcripts::Hit` in src-tauri/src/transcripts.rs */
 export interface TranscriptsHit {
-  meta: Meta;
+  meta: TranscriptsMeta;
   snippets: string[];
   matches: number;
 }
 
-/** `group::TurnDone` in src-tauri/src/group.rs */
-export interface TurnDone {
-  code: number | null;
-  cancelled: boolean;
-  timedOut: boolean;
-  stderrTail: string;
-  command: string;
+/** `transcripts::Meta` in src-tauri/src/transcripts.rs */
+export interface TranscriptsMeta {
+  id: string;
+  title: string;
+  agentId: string;
+  agentLabel: string;
+  model: string;
+  cwd: string;
+  startedAt: number;
+  endedAt: number;
+  providerSessionId?: string;
+  modelId?: string;
+  modeId?: string;
+  effortId?: string;
+  prompts?: string[];
 }
 
 /** `updater::UpdateInfo` in src-tauri/src/updater.rs */
@@ -549,29 +502,12 @@ export interface VideoFrames {
   frames: Frame[];
 }
 
-/** `lib::VoiceStudioStatus` in src-tauri/src/lib.rs */
-export interface VoiceStudioStatus {
-  running: boolean;
-  port: number;
-  mcpUrl: string;
-}
-
 /** Every command the window may call: its arguments (`args`) and what it resolves to (`result`). */
 export interface Commands {
   /** Show a page in the agent browser window without stealing focus (a local model's search or page read). (lib.rs) */
   agent_browser_follow: { args: { url: string }; result: void };
   /** Fetch the models an agent can use right now. OpenCode queries its own live list; Ollama Cloud queries its documented public catalog. Triggered only by opening the Model menu or pressing refresh, never per turn. (lib.rs) */
   agent_models: { args: { agentId: string; folders?: string[] | null }; result: string[] };
-  /** `what`: "graph" (in-app window), "vault" (the folder), or "obsidian". (graphify.rs) */
-  brain_open: { args: { what: string }; result: void };
-  /** Rebuild the second brain's viewer from every project graph. (graphify.rs) */
-  brain_run: { args: { paths: string[] }; result: BrainBuilt };
-  /** graphify.rs */
-  brain_status: { args: { paths: string[] }; result: BrainStatus };
-  /** graphify.rs */
-  brain_vault_plan: { args: { paths: string[] }; result: string };
-  /** graphify.rs */
-  brain_vault_run: { args: { paths: string[] }; result: InstallDone };
   /** features.rs */
   cancel_install: { args: { agentId: string }; result: boolean };
   /** New conversation events for the chat view, read from the CLI's own session file. (lib.rs) */
@@ -616,22 +552,6 @@ export interface Commands {
   git_unstage: { args: { path: string; file: string }; result: void };
   /** GPU memory in use right now (NVIDIA only). Asks `nvidia-smi`, so it runs off the UI thread. (lib.rs) */
   gpu_memory: { args: Record<string, never>; result: GpuMemory | null };
-  /** Reload the graph window in place if it is open, so a fresh build shows without stealing focus. Returns whether a window was there to reload. (graphify.rs) */
-  graph_reload_open: { args: Record<string, never>; result: boolean };
-  /** Build or refresh one project's graph in the background. Only runs when Graphify is already installed, never on a home folder or drive root, and keeps `graphify-out/` out of the project's git status locally (via `.git/info/exclude`, which is never committed). (graphify.rs) */
-  graphify_auto: { args: { cwd: string }; result: string };
-  /** Open the project's interactive graph. The path is always `<folder>/graphify-out/graph.html`, never one the page supplies. (graphify.rs) */
-  graphify_open: { args: { cwd?: string | null }; result: void };
-  /** graphify.rs */
-  graphify_plan: { args: { action: string; cwd?: string | null }; result: string };
-  /** graphify.rs */
-  graphify_run: { args: { action: string; cwd?: string | null }; result: InstallDone };
-  /** graphify.rs */
-  graphify_status: { args: { cwd?: string | null }; result: GraphifyStatus };
-  /** features.rs */
-  group_cancel: { args: { runId: string }; result: boolean };
-  /** Run one group-chat turn. Output streams as `group-out:<run_id>` events; the result is also emitted as `group-done:<run_id>` and returned. (features.rs) */
-  group_turn: { args: { runId: string; agentId: string; modelId: string; prompt: string; cwd: string; allowEdits: boolean }; result: TurnDone };
   /** features.rs */
   health_report: { args: Record<string, never>; result: HealthReport };
   /** lib.rs */
@@ -661,7 +581,7 @@ export interface Commands {
   /** Scan local transcript stores off the command thread, then hold recognized conversations in memory under opaque ids for the picker. (lib.rs) */
   list_imports: { args: Record<string, never>; result: ImportCatalog };
   /** Every saved session's metadata, newest first (no text, so it is fast). (features.rs) */
-  list_saved_sessions: { args: Record<string, never>; result: Meta[] };
+  list_saved_sessions: { args: Record<string, never>; result: TranscriptsMeta[] };
   /** Install llama.cpp from its official release; progress arrives as `model-download` events with key `llama.cpp`. (lib.rs) */
   llama_install: { args: { cpuOnly?: boolean | null }; result: string };
   /** The newest llama.cpp release that has a build for this PC, for the Update button. (lib.rs) */
@@ -726,16 +646,6 @@ export interface Commands {
   read_transcript: { args: { id: string }; result: TranscriptOut };
   /** lib.rs */
   reload_agents: { args: Record<string, never>; result: AgentOut[] };
-  /** features.rs */
-  remote_allow_input: { args: { allow: boolean }; result: RemoteStatus };
-  /** features.rs */
-  remote_set_sessions: { args: { sessions: RemoteSession[] }; result: void };
-  /** features.rs */
-  remote_start: { args: Record<string, never>; result: RemoteStatus };
-  /** features.rs */
-  remote_status: { args: Record<string, never>; result: RemoteStatus };
-  /** features.rs */
-  remote_stop: { args: Record<string, never>; result: RemoteStatus };
   /** lib.rs */
   resize_session: { args: { id: string; cols: number; rows: number }; result: void };
   /** lib.rs */
@@ -745,7 +655,7 @@ export interface Commands {
   /** Save an image pasted into the composer and return its local path. (lib.rs) */
   save_pasted_image: { args: { data: string; mime: string; workspace?: string | null }; result: string };
   /** features.rs */
-  save_transcript: { args: { meta: Meta; text: string }; result: void };
+  save_transcript: { args: { meta: TranscriptsMeta; text: string }; result: void };
   /** features.rs */
   search_transcripts: { args: { query: string }; result: TranscriptsHit[] };
   /** lib.rs */
@@ -770,14 +680,8 @@ export interface Commands {
   studio_start: { args: Record<string, never>; result: number };
   /** features.rs */
   take_handoff: { args: { id: string }; result: string | null };
-  /** features.rs */
-  team_delete: { args: { id: string }; result: void };
-  /** features.rs */
-  team_load: { args: { id: string }; result: string };
-  /** Save a team chat (the whole conversation as JSON) on this PC. (features.rs) */
-  team_save: { args: { id: string; json: string }; result: void };
-  /** lib.rs */
-  voicestudio_status: { args: { port?: number | null }; result: VoiceStudioStatus };
+  /** The desktop's own text-size setting (1.0 when none is set): Cinnamon's or GNOME's text scaling factor on Linux, "Make text bigger" on Windows. CSS pixels ignore both, so the window scales its UI by it. (features.rs) */
+  ui_text_scale: { args: Record<string, never>; result: number };
   /** Whether the chat view can read this agent's conversation. Search the web and read the top pages for `query`, as one block of text for a model that has no web access. (lib.rs) */
   web_context: { args: { query: string; today: string }; result: string | null };
   /** One web page as plain text, for a local model that asked to open it. (lib.rs) */
@@ -790,11 +694,6 @@ export interface Commands {
 export const COMMAND_NAMES = [
   'agent_browser_follow',
   'agent_models',
-  'brain_open',
-  'brain_run',
-  'brain_status',
-  'brain_vault_plan',
-  'brain_vault_run',
   'cancel_install',
   'chat_feed',
   'chat_feed_supported',
@@ -817,14 +716,6 @@ export const COMMAND_NAMES = [
   'git_status',
   'git_unstage',
   'gpu_memory',
-  'graph_reload_open',
-  'graphify_auto',
-  'graphify_open',
-  'graphify_plan',
-  'graphify_run',
-  'graphify_status',
-  'group_cancel',
-  'group_turn',
   'health_report',
   'hub_cancel',
   'hub_default_dir',
@@ -872,11 +763,6 @@ export const COMMAND_NAMES = [
   'read_imported_chat',
   'read_transcript',
   'reload_agents',
-  'remote_allow_input',
-  'remote_set_sessions',
-  'remote_start',
-  'remote_status',
-  'remote_stop',
   'resize_session',
   'run_approved_command',
   'running_sessions',
@@ -894,10 +780,7 @@ export const COMMAND_NAMES = [
   'studio_model',
   'studio_start',
   'take_handoff',
-  'team_delete',
-  'team_load',
-  'team_save',
-  'voicestudio_status',
+  'ui_text_scale',
   'web_context',
   'web_read',
   'write_text_file'

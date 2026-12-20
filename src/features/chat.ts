@@ -137,8 +137,9 @@ export const ChatView = {
 
   /** Terminal chrome that is not part of an answer. */
   clean(lines, ask) {
-    const border = /^[\s─-╿▀-▟]*$/;
-    const chrome = /^\s*\[\s*Prompt:\s*[\d.]+\s*t\/s\s*\|\s*Generation:\s*[\d.]+\s*t\/s\s*\]\s*$|previous cli conversation ended|^\s*(\.\.\.\s*)?press enter to send\s*$|^\s*>>>\s*(send a message.*|\/\w+.*)?$|^\s*set parameter .*$|^\s*set '?(no)?think'? mode.*$|^\s*cleared session context\s*$|use ctrl \+ d or \/bye|esc to (interrupt|cancel)|\? for shortcuts|shift\+tab|ctrl\+[a-z] to|context left|no sandbox|bypass permissions|auto-accept|accept edits|\d+% context|type your message|\/help for|tab to queue|esc again|ctrl\+c again|^\s*[▸▶▾]?\s*(thought|thinking) for \d+/i;
+    // box drawing and block rules, and the em-dash rules Hermes draws (with or without a label: its input box)
+    const border = /^[\s─-╿▀-▟]*$|^\s*[—―─━]{3,}(\s.*?\s[—―─━]+)?\s*$/;
+    const chrome = /^\s*\[\s*Prompt:\s*[\d.]+\s*t\/s\s*\|\s*Generation:\s*[\d.]+\s*t\/s\s*\]\s*$|previous cli conversation ended|^\s*(\.\.\.\s*)?press enter to send\s*$|^\s*>>>\s*(send a message.*|\/\w+.*)?$|^\s*set parameter .*$|^\s*set '?(no)?think'? mode.*$|^\s*cleared session context\s*$|use ctrl \+ d or \/bye|esc to (interrupt|cancel)|\? for shortcuts|shift\+tab|ctrl\+[a-z] to|context left|no sandbox|bypass permissions|auto-accept|accept edits|\d+% context|type your message|\/help for|tab to queue|esc again|ctrl\+c again|^\s*[▸▶▾]?\s*(thought|thinking) for \d+|\/ commands\s*·\s*@ files|^\s*—\s*[\d.]+m?s\s*·\s*\d{1,2}:\d{2}/i;
     const spinner = /^\s*([✢✳✻✽✶·*]\s+\S.*…|[⠀-⣿](\s|$))/;
     const head = String(ask || '').trim().slice(0, 18);
     const out = [];
@@ -880,7 +881,7 @@ export const ChatView = {
     if (!this.el) return;
     const s = active();
     const items = s && prefs.chatView !== false ? this.withMedia(s, this.withLive(s, this.model(s))) : [];
-    const on = Boolean(s && items.length && this.st(s).mode !== 'terminal' && !late.Team.isOpen() && !this.stale(s));
+    const on = Boolean(s && items.length && this.st(s).mode !== 'terminal' && !this.stale(s));
     const toggle = $('headView');
     if (toggle) {
       toggle.hidden = !(s && items.length && prefs.chatView !== false);

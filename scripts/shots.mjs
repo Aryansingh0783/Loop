@@ -15,9 +15,10 @@ if (!out) throw new Error('usage: node scripts/shots.mjs <out-dir> [palette,...]
 fs.mkdirSync(out, { recursive: true });
 // pictures left by an earlier run would be mistaken for this run's when two folders are compared
 for (const f of fs.readdirSync(out)) if (f.endsWith('.png')) fs.rmSync(path.join(out, f));
-const PALETTES = (process.argv[3] || 'hermes,hermes-black,hermes-light,claude,claude-dark,midnight,daylight').split(',');
+const PALETTES = (process.argv[3] || 'hermes,hermes-black,hermes-light').split(',');
 const DARK = new Set(['midnight', 'nebula', 'ocean', 'claude-dark', 'hermes', 'hermes-black']);
-const SIZES = [[1440, 900], [980, 700]];
+// SHOTS_SIZES=1366x768,1920x1080 overrides the window sizes
+const SIZES = process.env.SHOTS_SIZES ? process.env.SHOTS_SIZES.split(',').map((s) => s.split('x').map(Number)) : [[1440, 900], [980, 700]];
 const LOCAL_MODEL = 'M:\\AI\\models\\Qwen3.8-27B-Uncensored-Q4_K_M.gguf';
 
 /** Opens a screen by its sidebar button and insists that its dialog really opened, so a broken button fails the run
@@ -37,7 +38,6 @@ async function openScreen(page, btn, dialog) {
 const SCREENS = [
   ['modelsBtn', 'models', 'dialog.models-sheet'],
   ['settingsBtn', 'settings', '#settingsSheet'],
-  ['createBtn', 'create', '#createSheet'],
   ['helpBtn', 'keys', '#helpSheet']
 ];
 

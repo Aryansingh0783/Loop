@@ -107,20 +107,38 @@ pub fn display(command_line: &str) -> String {
     trimmed.to_string()
 }
 
-/// Checks for npm first (naming the package-manager command for this distribution when it is
-/// missing) and picks a writable global folder before the install runs.
-const NPM_PREAMBLE: &str = r#"if ! command -v npm >/dev/null 2>&1; then
-  ids="$( . /etc/os-release 2>/dev/null; echo "${ID_LIKE:-} ${ID:-}" )"
-  case "$ids" in
-    *arch*) hint="sudo pacman -S nodejs npm" ;;
-    *debian*|*ubuntu*) hint="sudo apt install nodejs npm" ;;
-    *fedora*|*rhel*) hint="sudo dnf install nodejs npm" ;;
-    *suse*) hint="sudo zypper install nodejs npm" ;;
-    *) hint="install Node.js (it includes npm) with your package manager" ;;
-  esac
-  echo "npm was not found, so Node.js is not installed or is not on the PATH Loop sees."
-  echo "Install it, then run this again:  $hint"
-  exit 127
+/// Makes sure Node.js 20 or newer is there before an npm install, then picks a writable global folder.
+/// A fresh Linux Mint or Ubuntu has no Node.js, and their own package is often too old for today's agents
+/// (Ubuntu 22.04 / Mint 21 ship Node 12), so the official Node.js LTS from nodejs.org is unpacked into
+/// ~/.ezcli/node, checked against the SHA-256 nodejs.org publishes. No administrator rights are needed, and
+/// `agents::effective_path` puts that folder first so agents installed there run on that Node.
+const NPM_PREAMBLE: &str = r#"node_major() { node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
+own="$HOME/.ezcli/node"
+export NPM_CONFIG_UPDATE_NOTIFIER=false
+[ -x "$own/bin/npm" ] && export PATH="$own/bin:$PATH"
+if ! command -v npm >/dev/null 2>&1 || [ "$(node_major)" -lt 20 ]; then
+  case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) os= ;; esac
+  case "$(uname -m)" in x86_64|amd64) cpu=x64 ;; aarch64|arm64) cpu=arm64 ;; *) cpu= ;; esac
+  if [ -z "$os" ] || [ -z "$cpu" ] || ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+    echo "Node.js 20 or newer is needed for this agent, and Loop cannot install it on this system by itself."
+    echo "Install Node.js 20+ with your package manager or from https://nodejs.org, then run this again."
+    exit 127
+  fi
+  if command -v npm >/dev/null 2>&1; then echo "The installed Node.js ($(node -v 2>/dev/null)) is too old for this agent."; else echo "Node.js is not installed; this agent needs it."; fi
+  echo "Installing the official Node.js LTS from nodejs.org into $own (no administrator rights needed)..."
+  ver="$(curl -fsL https://nodejs.org/dist/index.json 2>/dev/null | tr '{' '\n' | grep '"lts":"' | head -n 1 | sed 's/.*"version":"\([^"]*\)".*/\1/')"
+  case "$ver" in v[0-9]*) ;; *) echo "Could not read the current Node.js version from nodejs.org."; exit 1 ;; esac
+  file="node-$ver-$os-$cpu.tar.gz"
+  tmp="$(mktemp -d)" || exit 1
+  trap 'rm -rf "$tmp"' EXIT
+  curl -fsSL -o "$tmp/$file" "https://nodejs.org/dist/$ver/$file" && curl -fsSL -o "$tmp/sums" "https://nodejs.org/dist/$ver/SHASUMS256.txt" || { echo "The Node.js download failed."; exit 1; }
+  want="$(grep " $file\$" "$tmp/sums" | cut -d ' ' -f 1)"
+  if command -v sha256sum >/dev/null 2>&1; then got="$(sha256sum "$tmp/$file" | cut -d ' ' -f 1)"; else got="$(shasum -a 256 "$tmp/$file" | cut -d ' ' -f 1)"; fi
+  if [ -z "$want" ] || [ "$want" != "$got" ]; then echo "The Node.js download did not match its published checksum, so it was not used."; exit 1; fi
+  rm -rf "$own.new" && mkdir -p "$own.new" && tar -xzf "$tmp/$file" -C "$own.new" --strip-components=1 || { echo "Could not unpack Node.js."; exit 1; }
+  rm -rf "$own" && mv "$own.new" "$own" || exit 1
+  export PATH="$own/bin:$PATH"
+  echo "Node.js $(node -v) is ready."
 fi
 prefix="$(npm config get prefix 2>/dev/null)"
 if [ ! -w "$prefix/lib" ] && [ ! -w "$prefix" ]; then
@@ -403,6 +421,7 @@ mod tests {
         assert_eq!(display(hermes), prepare(hermes));
         let p = prepare("npm install -g opencode-ai");
         assert!(p.contains("command -v npm"));
+        assert!(p.contains(".ezcli/node") && p.contains("SHASUMS256.txt"), "a missing or old Node.js is installed per user and checked");
         assert!(p.trim_end().ends_with("npm install -g opencode-ai --allow-scripts=opencode-ai"));
         assert_eq!(display("irm https://ollama.com/install.ps1 | iex"), "curl -fsSL https://ollama.com/install.sh | sh");
         assert_eq!(display("npm install -g freebuff"), "npm install -g freebuff");

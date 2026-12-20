@@ -65,3 +65,13 @@ describe('loadFailureNotice', () => {
     expect(appendLoadLog(undefined, 'hi')).toBe('hi');
   });
 });
+
+describe('loadFailureNotice: unknown model types', () => {
+  it('names the model type from a missing context_length key or an unknown architecture', () => {
+    const log = "llama_model_load: error loading model: error loading model hyperparameters: key not found in model: qwen4exp.context_length\n";
+    expect(loadFailureNotice('gguf', 1, log)).toContain('"qwen4exp"');
+    expect(loadFailureNotice('gguf', 1, "error loading model architecture: unknown model architecture: 'foo2'")).toContain('"foo2"');
+    expect(loadFailureNotice('gguf', 0, log)).toBeNull();
+    expect(loadFailureNotice('claude', 1, log)).toBeNull();
+  });
+});

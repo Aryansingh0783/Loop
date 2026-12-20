@@ -6,16 +6,12 @@
 export interface Late {
   ChatFind: typeof import('./features/chat').ChatFind;
   ChatView: typeof import('./features/chat').ChatView;
-  Create: typeof import('./features/create').Create;
-  Glass: typeof import('./features/glass').Glass;
   GeminiSetup: typeof import('./features/gemini').GeminiSetup;
-  Graphify: typeof import('./features/graphify').Graphify;
   Installer: typeof import('./features/installer').Installer;
   Knowledge: typeof import('./features/knowledge').Knowledge;
   MessageQueue: typeof import('./features/queue').MessageQueue;
   Models: typeof import('./features/models').Models;
   Sessions: typeof import('./features/sessions').Sessions;
-  Team: typeof import('./features/team').Team;
   TranscriptSearch: typeof import('./features/transcripts').TranscriptSearch;
   WebSearch: typeof import('./features/websearch').WebSearch;
   flushMemory: typeof import('./features/transcripts').flushMemory;

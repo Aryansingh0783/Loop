@@ -53,32 +53,24 @@ for (const [theme, name] of [['hermes', 'screenshot-launcher.png'], ['hermes-bla
     const emit = (t) => window.__emit('pty-data:' + s.ptyId, t);
     emit('llama.cpp chat\r\n> ');
     const box = document.getElementById('ptyInput');
-    box.value = 'Make a picture of a lighthouse at sunset';
+    box.value = 'How do I merge two sorted lists in Python?';
     box.dispatchEvent(new Event('input'));
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await wait(1200);
-    emit('Make a picture of a lighthouse at sunset\r\n\r\n');
-    emit('# Lighthouse at sunset\r\n\r\nI made one with your local ComfyUI and saved it to your Pictures folder.\r\n\r\n- Warm sky fading into a deep blue sea\r\n- A red-banded lighthouse on the rocks\r\n\r\n');
+    emit('How do I merge two sorted lists in Python?\r\n\r\n');
+    emit('# Merging sorted lists\r\n\r\nWalk both lists with two pointers and take the smaller head each time, or let the standard library do it:\r\n\r\n```python\r\nimport heapq\r\nmerged = list(heapq.merge(a, b))\r\n```\r\n\r\n- Runs in O(n + m)\r\n- Keeps the order stable\r\n\r\n');
     await wait(2800);
-    window.__emit('media-made', { path: 'C:/Users/demo/Pictures/ezCLI/ezCLI_00002_.png', prompt: 'a lighthouse at sunset', mime: 'image/png', pty: s.ptyId });
-    await wait(1200);
   });
   await page.waitForTimeout(900);
   await shot(page, 'screenshot-session.png');
   await page.close();
 }
 
-// Settings and the new Create panel
-for (const [btn, name] of [['settingsBtn', 'screenshot-settings.png'], ['createBtn', 'screenshot-create.png'], ['modelsBtn', 'screenshot-models.png']]) {
+// Settings and My models
+for (const [btn, name] of [['settingsBtn', 'screenshot-settings.png'], ['modelsBtn', 'screenshot-models.png']]) {
   const page = await open('hermes');
   await page.click('#' + btn);
   await page.waitForTimeout(700);
-  if (btn === 'createBtn') {
-    await page.fill('#createPrompt', 'a lighthouse at sunset, warm light over a calm sea');
-    await page.click('#createGo');
-    await page.waitForSelector('#createResult img', { timeout: 8000 }).catch(() => {});
-    await page.waitForTimeout(500);
-  }
   if (btn === 'modelsBtn') {
     await page.click('[data-tab="mine"]').catch(() => {});
     await page.waitForTimeout(500);
@@ -87,14 +79,6 @@ for (const [btn, name] of [['settingsBtn', 'screenshot-settings.png'], ['createB
   await page.close();
 }
 
-// Compare: one prompt to several agents, opened from the home message box
-{
-  const page = await open('hermes');
-  await page.click('.home-compare').catch(() => {});
-  await page.waitForTimeout(700);
-  await shot(page, 'screenshot-compare.png');
-  await page.close();
-}
 await browser.close();
 srv.close();
 console.log('screenshots written to docs/');

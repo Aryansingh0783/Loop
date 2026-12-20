@@ -9,7 +9,7 @@ html[data-layout='calm'] .side-toggle:hover { background: color-mix(in srgb, var
 html[data-layout='calm'] .side-toggle[aria-pressed='true'] { color: var(--brand); }
 
 /* the sidebar slides away instead of vanishing */
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   html[data-layout='calm'] .rail {
     transition: width 0.24s cubic-bezier(.3, 0, .2, 1), padding 0.24s cubic-bezier(.3, 0, .2, 1), opacity 0.18s ease, margin 0.24s cubic-bezier(.3, 0, .2, 1);
     overflow-x: hidden;
@@ -70,7 +70,7 @@ html[data-layout='calm'] .rail-sessions.fade-t.fade-b { -webkit-mask-image: line
 
 /* ===================== search the sidebar ===================== */
 .rail-search { display: none; }
-@media (min-width: 980px) {
+@media (min-width: 700px) {
   html[data-layout='calm'] .rail-search { display: block; margin: 0 0 10px; }
   html[data-layout='calm'] .rail-search-btn {
     display: flex; align-items: center; gap: 12px; width: 100%; height: 36px; padding: 0 12px; border: 0; border-radius: 9px;

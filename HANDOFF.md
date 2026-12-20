@@ -58,6 +58,9 @@ coordinate actions need a prior screenshot and Finder automation permission to f
    `src/styles/composer-home.css` shows "Your agents" (ready / click to install, selected ringed) under the composer, makes Send/Start a
    filled button and the toggle chips pills with a round on/off dot. CSS only; the few `!important` beat ones in `overhaul.css` /
    `hermes.css`. Still open: the session composer is still three rows (a Tools popover would need script changes).
+   **Settings, Models and Create dialogs are restyled for the Hermes looks** in `src/styles/sheets.css`: Settings is a centred 1080px
+   card with a separate nav column, Create has one spacing rhythm and a footer that no longer floats, Models gets a solid card; the
+   backdrop is darker and blurred. Chat typography is still open.
 4. Keep splitting `app.ts` (about 3,300 lines): attachments, onboarding/import sheets, shortcuts, spaces.
    Method: move a block, add `export` to what it needs, re-export from app.ts, `tsc`, smoke, `shots-diff` = 0.
 5. Unverified on real hardware: PC control on Linux/macOS, the llama.cpp crash (0xC0000005) on Windows, the

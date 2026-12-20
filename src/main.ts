@@ -20,6 +20,7 @@ import './styles/later.css';
 import './styles/hermes.css';
 import './styles/sidebar.css';
 import './styles/composer-home.css';
+import './styles/sheets.css';
 import './app';
 import './features/palette';
 import './features/prompts';

@@ -54,6 +54,7 @@ export function mockScript(agentList) {
   const answers = {
     list_agents: { agents: agentList, cwd: '/home/demo/project', sep: '/', config_path: '' },
     git_status: { repo: false, files: [] },
+    live_stats: { cpuPct: 41.2, ramUsedMib: 11468, ramTotalMib: 32768, gpuPct: 76, vramUsedMib: 8200, vramTotalMib: 12288 },
     list_dir: { entries: [{ name: 'src', path: '/home/demo/project/src', dir: true, size: null }, { name: 'README.md', path: '/home/demo/project/README.md', dir: false, size: 1200 }, { name: 'package.json', path: '/home/demo/project/package.json', dir: false, size: 800 }] },
     open_targets: [{ id: 'files', label: 'File manager' }, { id: 'terminal', label: 'Terminal' }],
     graphify_status: { installed: true, installer: '', agents: ['claude'], version: '1' },
@@ -325,14 +326,34 @@ if (direct) (async () => {
       await wait(150);
       const railBusy = Boolean(document.querySelector('#railSessions .rail-working'));
       await wait(2500);
-      return { railBusy, railIdle, hasCol: Boolean(col), checks, moved, replaced, paragraphs: col ? col.querySelectorAll('p').length : 0 };
+      // the live meters: speed from the streamed text, and the machine's load from the stand-in backend
+      emit('Still streaming a little more text so the speed estimate has something to measure.\r\n');
+      await wait(2200);
+      const live = { shown: !document.getElementById('liveStats')?.hidden, cpu: document.getElementById('lsCpu')?.textContent || '', ram: document.getElementById('lsRam')?.textContent || '', gpu: document.getElementById('lsGpu')?.textContent || '', tok: document.getElementById('lsTok')?.textContent || '' };
+      return { railBusy, railIdle, live, hasCol: Boolean(col), checks, moved, replaced, paragraphs: col ? col.querySelectorAll('p').length : 0 };
     });
     if (!result.railBusy) problems.push('rail: the sidebar did not show the session working while a reply arrived');
     if (!result.railIdle) problems.push('rail: the sidebar still said "working" after the reply finished');
     if (!result.hasCol || result.checks < 20) problems.push(`stream: the chat view never showed the streamed reply: ${JSON.stringify(result)}`);
     if (result.replaced) problems.push(`stream: ${result.replaced} finished blocks were replaced while text was arriving`);
     if (result.moved) problems.push(`stream: finished blocks moved ${result.moved} times while text was arriving`);
+    if (!result.live.shown || result.live.cpu !== 'CPU 41%' || result.live.gpu !== 'GPU 76%' || !/^RAM 11\.2\/32\.0 GB$/.test(result.live.ram) || !/^~\d+(\.\d)? tok\/s$/.test(result.live.tok)) problems.push(`live meters: ${JSON.stringify(result.live)}`);
     if (result.paragraphs < 12) problems.push(`stream: only ${result.paragraphs} of the streamed paragraphs were drawn`);
+    // the Tools popover: the toggles live behind one button, not in a row of chips
+    const tools = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const btn = document.getElementById('ptyTools');
+      const pop = document.getElementById('toolsPop');
+      if (!btn || btn.hidden || !pop) return { ok: false, why: 'no Tools button' };
+      const loose = document.querySelectorAll('#ptyComposer .composer-row > .web-btn').length;
+      btn.click();
+      await wait(50);
+      const opened = !pop.hidden && pop.querySelectorAll('.web-btn:not([hidden])').length >= 2;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await wait(50);
+      return { ok: loose === 0 && opened && pop.hidden, loose, opened, closed: pop.hidden };
+    });
+    if (!tools.ok) problems.push(`tools popover: ${JSON.stringify(tools)}`);
     await page.close();
   }
   await browser.close();

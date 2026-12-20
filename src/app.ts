@@ -1276,6 +1276,9 @@ export async function launch(s) {
     }
   }
   s.resumeNext = false;
+  // a new process: the previous one's speed readings do not describe it
+  s.genSpeed = 0;
+  s.tokSamples = [];
   try {
     const r = await invoke('start_session', {
       id: ptyId,

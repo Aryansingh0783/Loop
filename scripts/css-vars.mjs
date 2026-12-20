@@ -6,6 +6,9 @@
  *
  * Values are compared with whitespace collapsed. A property that exists in only one file is reported too
  * (adding new --tk-* tokens is expected; losing or changing an old one is not).
+ *
+ * Scope: it reads each property from the document root only. A property declared or overridden on a descendant
+ * selector (a card, a dialog) is not seen, so it proves the palette tables unchanged, not every component.
  */
 import fs from 'node:fs';
 import { chromium } from 'playwright';

@@ -9,6 +9,8 @@ let reading: LiveStats | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let ticks = 0;
 let fetching = false;
+/** Bumped whenever polling stops, so a read that was still in flight cannot repaint the next chat with old numbers. */
+let generation = 0;
 
 const set = (id: string, m: { text: string; title: string; hot?: boolean } | null) => {
   const el = $(id);
@@ -38,12 +40,16 @@ function render() {
 async function read() {
   if (fetching) return;
   fetching = true;
+  const mine = generation;
+  let got: LiveStats | null = null;
   try {
-    reading = (await invoke('live_stats')) as LiveStats;
+    got = (await invoke('live_stats')) as LiveStats;
   } catch {
-    reading = null;
+    got = null;
   }
   fetching = false;
+  if (mine !== generation) return;
+  reading = got;
   render();
 }
 
@@ -62,6 +68,7 @@ function sync() {
     clearInterval(timer);
     timer = null;
     reading = null;
+    generation++;
   }
   render();
 }

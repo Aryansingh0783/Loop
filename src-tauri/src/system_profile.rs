@@ -264,18 +264,36 @@ pub fn nvidia_smi_query(fields: &str) -> Option<String> {
         p.is_file().then_some(p)
     })?;
     let query = format!("--query-gpu={fields}");
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut cmd = Command::new(exe);
-        cmd.args([query.as_str(), "--format=csv,noheader,nounits"]).stdin(Stdio::null()).stderr(Stdio::null());
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(0x0800_0000); // no console window
-        }
-        let _ = tx.send(cmd.output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).into_owned()));
+    let mut cmd = Command::new(exe);
+    cmd.args([query.as_str(), "--format=csv,noheader,nounits"]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // no console window
+    }
+    let mut child = cmd.spawn().ok()?;
+    // read the output on a helper thread; it ends when the pipe closes, which killing the child guarantees
+    let mut out = child.stdout.take()?;
+    let reader = std::thread::spawn(move || {
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut out, &mut text).ok().map(|_| text)
     });
-    rx.recv_timeout(Duration::from_secs(3)).ok()?
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break st,
+            Ok(None) if std::time::Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            // a hung driver: stop the process, so polls never pile up probes and threads
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = reader.join();
+                return None;
+            }
+        }
+    };
+    let text = reader.join().ok().flatten()?;
+    status.success().then_some(text)
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]

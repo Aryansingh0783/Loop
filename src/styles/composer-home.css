@@ -16,12 +16,12 @@
 :root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets { display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 10px; order: 3; margin: 0; }
 :root:root:root[data-palette^='hermes'][data-layout] .home .dash-table { order: 4; }
 :root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets > :is(.dash-section-head, .agent-grid) { flex: 1 1 100%; min-width: 0; margin-bottom: 0; }
-/* Team chat and Web chat, under the cards */
-:root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets > :is(.home-team, .home-webchat) {
+/* Web chat, under the cards */
+:root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets > .home-webchat {
   flex: 0 0 auto; width: auto; height: 36px; min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--h-r-control); gap: 8px;
   background: var(--h-ink-5); color: var(--muted); font-size: 13.5px; font-weight: 500;
 }
-:root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets > :is(.home-team, .home-webchat):hover { background: var(--h-ink-10); color: var(--text); }
+:root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets > .home-webchat:hover { background: var(--h-ink-10); color: var(--text); }
 /* two rows, scrolling sideways: twelve agents must not push Recent sessions off the page */
 :root:root:root[data-palette^='hermes'][data-layout] .home .agent-grid {
   display: grid; grid-template-rows: repeat(2, auto); grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 10px;

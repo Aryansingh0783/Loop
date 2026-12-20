@@ -5,6 +5,8 @@
 .live-stats > span { color: var(--muted, inherit); }
 .live-stats > #lsTok { color: var(--h-brand-ink, var(--brand, inherit)); font-weight: 600; }
 .live-stats > span.hot { color: #e2a93f; }
+/* the light status bar is #ebebf1: the amber above would be under 2:1 there */
+:root[data-palette='hermes-light'] .live-stats > span.hot { color: #8a5200; }
 /* the old speed readout is folded into this group */
 #stSpeed { display: none !important; }
 @media (max-width: 900px) { .live-stats { gap: 10px; } .live-stats > #lsGpu { display: none; } }

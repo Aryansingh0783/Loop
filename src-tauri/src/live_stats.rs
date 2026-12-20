@@ -51,7 +51,8 @@ fn parse_meminfo_mib(text: &str) -> Option<(u64, u64)> {
 }
 
 /// `nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits`: one line per
-/// card. The card with the most memory is the one models run on.
+/// card. Several cards read as one GPU: the busiest card's load, and the memory of all of them added up, so the
+/// figures never describe a card the work is not on.
 #[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
 fn parse_nvidia_load(text: &str) -> Option<(f32, u64, u64)> {
     let mut best: Option<(f32, u64, u64)> = None;
@@ -61,11 +62,21 @@ fn parse_nvidia_load(text: &str) -> Option<(f32, u64, u64)> {
             continue;
         }
         let (Ok(pct), Ok(used), Ok(total)) = (f[0].parse::<f32>(), f[1].parse::<u64>(), f[2].parse::<u64>()) else { continue };
-        if total > 0 && best.map_or(true, |b| total > b.2) {
-            best = Some((pct.clamp(0.0, 100.0), used.min(total), total));
+        if total > 0 {
+            best = Some(merge_gpu(best, pct, used.min(total), total));
         }
     }
     best
+}
+
+/// Add one card to the running figure: busiest load, memory summed.
+#[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
+fn merge_gpu(acc: Option<(f32, u64, u64)>, pct: f32, used: u64, total: u64) -> (f32, u64, u64) {
+    let pct = pct.clamp(0.0, 100.0);
+    match acc {
+        Some((p, u, t)) => (p.max(pct), u + used, t + total),
+        None => (pct, used, total),
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -130,8 +141,8 @@ fn amd_load() -> Option<(f32, u64, u64)> {
         let read = |f: &str| std::fs::read_to_string(dir.join(f)).ok()?.trim().parse::<u64>().ok();
         let (Some(busy), Some(used), Some(total)) = (read("gpu_busy_percent"), read("mem_info_vram_used"), read("mem_info_vram_total")) else { continue };
         let total_mib = total / (1024 * 1024);
-        if total_mib > 0 && best.map_or(true, |b| total_mib > b.2) {
-            best = Some(((busy as f32).clamp(0.0, 100.0), (used / (1024 * 1024)).min(total_mib), total_mib));
+        if total_mib > 0 {
+            best = Some(merge_gpu(best, busy as f32, (used / (1024 * 1024)).min(total_mib), total_mib));
         }
     }
     best
@@ -183,9 +194,11 @@ mod tests {
     }
 
     #[test]
-    fn picks_the_biggest_nvidia_card() {
+    fn several_nvidia_cards_read_as_one_gpu() {
+        // busiest load, memory added up
         let text = "7, 900, 2048\n83, 10240, 12288\n";
-        assert_eq!(parse_nvidia_load(text), Some((83.0, 10240, 12288)));
+        assert_eq!(parse_nvidia_load(text), Some((83.0, 11140, 14336)));
+        assert_eq!(parse_nvidia_load("40, 100, 200"), Some((40.0, 100, 200)));
         assert_eq!(parse_nvidia_load("not a number, 1, 2"), None);
         assert_eq!(parse_nvidia_load(""), None);
     }

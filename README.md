@@ -201,7 +201,7 @@ catalog entry.
 
 Every release, newest first.
 
-### Coming in the next release
+### New in 5.17.0
 
 - **A simpler app.** Removed: Compare mode, team and group chats, the remote view, the knowledge
   graph and second brain, picture and video making (and the agents' picture tools), VoiceStudio,

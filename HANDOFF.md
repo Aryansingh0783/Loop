@@ -45,9 +45,24 @@ coordinate actions need a prior screenshot and Finder automation permission to f
 **Still to do**
 1. Sidebar (`.rail-*`): rules in `calm.css`, `claude.css`, `v4.css`, `interact.css`, plus a `:root:root:root`
    hack in `calm.css`; give it one stylesheet like `session-head.css`.
+   **Done for the three Hermes looks:** `src/styles/sidebar.css` owns it. One 300px column (264 in medium windows): the icon
+   rail's buttons are now labelled rows (`.rail-panel` and `.rail-icons` are `display: contents`, `order` lays the rows out).
+   The older palettes keep their rules in `calm.css` / `claude.css` / `v4.css` (72 shots of four of them are identical).
 2. Tokens: `--faint` / `--ink-faint` are defined per theme in `styles.css`, `refine.css`, `reference.css`,
    `v4.css`. They are layered by palette, so merge them one palette at a time with `npm run contrast` + `shots-diff`.
-3. Restyle Models / Settings / Create dialogs, chat typography and home.
+   **Started:** `src/styles/tokens.css` now holds the Hermes, Hermes Light and Black values (`--tk-*`), and the three
+   palette blocks in `hermes.css` alias their legacy variables to it (zero pixels changed: `shots-diff` identical,
+   `scripts/css-vars.mjs --compare` shows no custom property changed). Next: the nine older palettes in `styles.css`, then
+   point component rules at `--tk-*` and delete the per-sheet redefinitions. Use `scripts/css-vars.mjs` as the gate.
+3. Restyle Models / Settings / Create dialogs and chat typography. **Home and the message box are done for the Hermes looks:**
+   `src/styles/composer-home.css` shows "Your agents" (ready / click to install, selected ringed) under the composer, makes Send/Start a
+   filled button and the toggle chips pills with a round on/off dot. CSS only; the few `!important` beat ones in `overhaul.css` /
+   `hermes.css`. The session composer's toggle chips now sit behind a Tools popover (see the 2026-12-20 log entry).
+   **Settings and Models dialogs are restyled for the Hermes looks** in `src/styles/sheets.css`: Settings is a centred 1080px
+   card with a separate nav column, Models gets a solid card; the backdrop is darker, with no blur. The Create dialog's styling was
+   dropped when main removed that dialog, so nothing here styles it. ****Live meters:** while a chat runs, the status bar shows reply speed (`~N tok/s`, estimated from the text arriving; a local llama.cpp model's own figure when idle), CPU %, GPU % and RAM used/total. `src-tauri/src/live_stats.rs` reads /proc (Linux) or GetSystemTimes/GlobalMemoryStatusEx (Windows) and the GPU through `nvidia-smi` (NVIDIA) or the kernel's sysfs files (AMD on Linux); a figure the machine cannot give is simply not shown (no GPU % on Intel, or AMD on Windows, or macOS). Polled every 2 s only while a running chat is on screen. The Windows branch was written without a Windows build here, so CI is its first compile. **Startup flash:** the loading screen is now invisible for its first 250 ms (a faster start shows none) and fades in after that.
+   **Loading screen and motion:** `index.html` carries an inline loading screen (the Loop mark on the saved look's own colours, fades in after 250 ms, breathes, fades out via `src/core/splash.ts` once the window is ready, at least 450 ms after load, removed after 9 s if the app never mounts). `src/styles/motion.css` fades the window in, eases dialogs and the Home/chat switch, fades Settings pages and answers hover and press; opacity and transform only, no blur; the OS reduced-motion setting turns movement into short fades. **Open:** in the real app under Xvfb the native window shows blank white for a few seconds before the page paints, so the loading screen could not be seen there; that may be Xvfb software rendering, and needs a look on a real desktop. A Rust-side change (keep the window hidden until the page is parsed) was tried and did not change it, so it was dropped.
+   Chat typography is done for the Hermes looks** (`src/styles/chat-type.css`: the renderer shifts markdown levels down by one, so `##` is an `h3`; three heading steps on the `--fs-*` scale, one list indent, one block rhythm). Checked in the real WebKitGTK build under Xvfb at 1366x768: two bugs only it showed were fixed (the Settings nav column used a gradient with a pixel stop, which WebKitGTK does not scale under the automatic zoom; the Home agent grid had a leftover `grid-template-columns` that made cards uneven).
 4. Keep splitting `app.ts` (about 3,300 lines): attachments, onboarding/import sheets, shortcuts, spaces.
    Method: move a block, add `export` to what it needs, re-export from app.ts, `tsc`, smoke, `shots-diff` = 0.
 5. Unverified on real hardware: PC control on Linux/macOS, the llama.cpp crash (0xC0000005) on Windows, the
@@ -1361,6 +1376,17 @@ when PR 1 started; latest tag `v1.1.0`.
   chip, real on-disk MCP config contents) and verified the old-prefs
   migration by exercising its logic in isolation. `agents.rs`'s separate
   "do not commit" Codex fix remains untouched and uncommitted.
+
+- **2026-12-20: Tools popover and two-row composer.** The chips under the
+  session message box (Web, PC control, Thinking/Accurate, Knowledge) now sit
+  behind one `Tools` button with a count of what is on (`features/tools.ts`,
+  `styles/tools.css`). websearch.ts and knowledge.ts are unchanged: they still
+  create and update their own `.web-btn` buttons; tools.ts moves each one into
+  the popover as it appears (MutationObserver), so handlers, labels and
+  hidden states keep working. Buttons that open their own menu (Thinking,
+  Knowledge) close the popover first. The box is now two rows: the message,
+  then + / mode / Tools / more on the left and Send on the right. ui-smoke
+  asserts no `.web-btn` is left in the row and the popover opens and closes.
 
 ---
 

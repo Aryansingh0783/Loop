@@ -1,0 +1,32 @@
+/* Motion for the three Hermes looks: the window fades in after the loading screen, views and dialogs ease in,
+ * controls answer hover and press. Only opacity and transform are animated (cheap on WebKitGTK), no blur.
+ *
+ * Reduced motion: the operating system's setting is respected. With it on, everything here becomes a short
+ * opacity-only fade (no movement, no scaling), and the controls' hover transitions are off (hermes.css). */
+@keyframes lp-fade { from { opacity: 0; } }
+@keyframes lp-rise { from { opacity: 0; } }
+@keyframes lp-view { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes lp-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+  @keyframes lp-view { from { opacity: 0; transform: translateY(6px); } }
+}
+
+/* the window, once the loading screen lifts */
+:root:root:root[data-palette^='hermes'] #app:not([hidden]) { animation: lp-fade 380ms ease-out both; }
+
+/* dialogs and their backdrop */
+:root:root:root[data-palette^='hermes'] dialog.sheet[open] { animation: lp-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+:root:root:root[data-palette^='hermes'] dialog.sheet[open]::backdrop { animation: lp-fade 220ms ease-out both; }
+
+/* switching between Home and a chat, and between Settings pages */
+:root:root:root[data-palette^='hermes'] :is(.home:not(.is-hidden), .workspace.is-active) { animation: lp-view 240ms cubic-bezier(0.3, 0, 0.2, 1) both; }
+:root:root:root[data-palette^='hermes'] #settingsSheet .settings-section.current { animation: lp-fade 200ms ease-out both; }
+
+/* controls: colour, shadow and a small press */
+:root:root:root[data-palette^='hermes'] :is(.btn, .send-btn, .rail-btn, .rail-new, .rail-session, .rail-search-btn, .agent-card, .web-btn, .theme-option, .theme-preset, .settings-nav button, .mrow, .mcard) {
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, border-color 140ms ease, transform 140ms ease, opacity 140ms ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:root:root[data-palette^='hermes'] :is(.btn, .send-btn, .rail-new, .agent-card, .web-btn):active:not(:disabled) { transform: scale(0.98); }
+  :root:root:root[data-palette^='hermes'] .home .agent-card:hover { transform: translateY(-1px); }
+}

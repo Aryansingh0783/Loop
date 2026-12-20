@@ -252,10 +252,10 @@ fn parse_gpu_memory(text: &str) -> Option<GpuMemory> {
     best
 }
 
-/// Current GPU memory use. NVIDIA only (it asks `nvidia-smi`, which the driver installs); `None` for
-/// other cards, when the tool is missing, or when it does not answer within three seconds.
+/// Run `nvidia-smi --query-gpu=<fields> --format=csv,noheader,nounits` and return its text. `None` when the tool is
+/// missing (no NVIDIA driver) or does not answer within three seconds.
 #[cfg(any(windows, target_os = "linux"))]
-pub fn gpu_memory() -> Option<GpuMemory> {
+pub fn nvidia_smi_query(fields: &str) -> Option<String> {
     use std::process::{Command, Stdio};
     use std::time::Duration;
     let exe = crate::agents::resolve_command("nvidia-smi").map(std::path::PathBuf::from).or_else(|| {
@@ -263,24 +263,50 @@ pub fn gpu_memory() -> Option<GpuMemory> {
         let p = std::path::PathBuf::from(std::env::var_os("SystemRoot")?).join("System32").join("nvidia-smi.exe");
         p.is_file().then_some(p)
     })?;
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut cmd = Command::new(exe);
-        cmd.args(["--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"]).stdin(Stdio::null()).stderr(Stdio::null());
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(0x0800_0000); // no console window
-        }
-        let _ = tx.send(cmd.output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).into_owned()));
+    let query = format!("--query-gpu={fields}");
+    let mut cmd = Command::new(exe);
+    cmd.args([query.as_str(), "--format=csv,noheader,nounits"]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // no console window
+    }
+    let mut child = cmd.spawn().ok()?;
+    // read the output on a helper thread; it ends when the pipe closes, which killing the child guarantees
+    let mut out = child.stdout.take()?;
+    let reader = std::thread::spawn(move || {
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut out, &mut text).ok().map(|_| text)
     });
-    parse_gpu_memory(&rx.recv_timeout(Duration::from_secs(3)).ok()??)
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break st,
+            Ok(None) if std::time::Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            // a hung driver: stop the process, so polls never pile up probes and threads
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = reader.join();
+                return None;
+            }
+        }
+    };
+    let text = reader.join().ok().flatten()?;
+    status.success().then_some(text)
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
-pub fn gpu_memory() -> Option<GpuMemory> {
+pub fn nvidia_smi_query(_fields: &str) -> Option<String> {
     None
 }
+
+/// Current GPU memory use. NVIDIA only (it asks `nvidia-smi`, which the driver installs); `None` for
+/// other cards, when the tool is missing, or when it does not answer within three seconds.
+pub fn gpu_memory() -> Option<GpuMemory> {
+    parse_gpu_memory(&nvidia_smi_query("memory.used,memory.total")?)
+}
+
 
 
 #[cfg(test)]

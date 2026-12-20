@@ -643,7 +643,7 @@ pub fn context_for(query: &str, today: &str) -> Option<String> {
     // Kept short: a local model often has a 4k context, and this all goes into it.
     for (i, h) in hits.iter().enumerate().take(5) {
         // A Google News link is a long redirect the model cannot use; its host is enough.
-        let url = if h.url.contains("news.google.com/") { "news.google.com".to_string() } else { clip(&h.url, 120) };
+        let url = if h.url.contains("news.google.com/") { "news.google.com" } else { h.url.as_str() };
         out.push_str(&format!(" ({}) {} - {} - {}", i + 1, clip(&h.title, 120), url, clip(&h.snippet, 220)));
     }
     for (h, body) in picks.iter().zip(bodies) {
@@ -651,7 +651,7 @@ pub fn context_for(query: &str, today: &str) -> Option<String> {
         let text = strip_html(&body);
         let best = best_passages(&text, &terms, 2, 350);
         if !best.is_empty() {
-            out.push_str(&format!(" Page text from {}: {}", clip(&h.url, 120), clip(&best.join(" ... "), 700)));
+            out.push_str(&format!(" Page text from {}: {}", h.url, clip(&best.join(" ... "), 700)));
         }
     }
     out.push(']');

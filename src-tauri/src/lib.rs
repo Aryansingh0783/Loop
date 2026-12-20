@@ -401,18 +401,24 @@ fn start_session(
         // Hermes needs a 64k context, but Ollama serves its OpenAI endpoint with a small default one
         // (4k), so every request fails as "too long". Point Hermes at a copy of the model with a 64k
         // context instead (it shares the weights, so it costs no disk space).
+        let mut long_context_note = None;
         if a.id == "hermes" {
             if let Some(m) = model_id.strip_prefix("ollama/").filter(|m| !m.is_empty()) {
-                if let Some(big) = ollama_long_context_copy(m) {
-                    if let Some(i) = argv.iter().position(|x| x == "-m") {
-                        if argv.get(i + 1).is_some_and(|x| x == m) {
-                            argv[i + 1] = big;
+                match ollama_long_context_copy(m) {
+                    Ok(big) => {
+                        if let Some(i) = argv.iter().position(|x| x == "-m") {
+                            if argv.get(i + 1).is_some_and(|x| x == m) {
+                                argv[i + 1] = big;
+                            }
                         }
                     }
+                    // Shown with the command line at the top of the session.
+                    Err(e) => long_context_note = Some(format!("(could not give {m} the 64k context Hermes needs: {e}; long chats may fail)")),
                 }
             }
         }
         let mut shown = argv.clone();
+        shown.extend(long_context_note);
         let mut extra_env = Vec::new();
 
         // ezCLI's own tool server (web search and page reading always, PC control only when granted) goes to every
@@ -660,24 +666,31 @@ fn help_lists_standalone(help: &str) -> bool {
 /// Suffix of the 64k-context copies Loop makes of Ollama models for Hermes.
 pub(crate) const OLLAMA_LONG_SUFFIX: &str = "-loop64k";
 
-/// Make (or refresh) `<model>-loop64k`, the model with a 64k context, and return its name. None if
-/// Ollama could not make it; Hermes then runs on the model as it is.
-fn ollama_long_context_copy(model: &str) -> Option<String> {
-    if model.ends_with(OLLAMA_LONG_SUFFIX) {
-        return Some(model.to_string());
-    }
+/// Make (or refresh) the 64k-context copy of an Ollama model and return its name:
+/// `<model>-<hash>-loop64k`, the hash of the full model name so two models never share a copy.
+fn ollama_long_context_copy(model: &str) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Write;
     let base: String = model
         .to_ascii_lowercase()
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-' { c } else { '-' })
+        .take(60)
         .collect();
-    let name = format!("{}{OLLAMA_LONG_SUFFIX}", base.trim_matches('-'));
-    let ollama = agents::resolve_command("ollama")?;
-    let file = std::env::temp_dir().join(format!("loop-modelfile-{}", std::process::id()));
-    std::fs::write(&file, format!("FROM {model}\nPARAMETER num_ctx 65536\n")).ok()?;
-    let made = run_catalog_in(&ollama, &["create".into(), name.clone(), "-f".into(), file.to_string_lossy().into_owned()], None);
+    let hash: String = Sha256::digest(model.as_bytes()).iter().take(4).map(|b| format!("{b:02x}")).collect();
+    let name = format!("{}-{hash}{OLLAMA_LONG_SUFFIX}", base.trim_matches('-'));
+    let ollama = agents::resolve_command("ollama").ok_or("Ollama was not found")?;
+    // A new file that did not exist before (create_new also refuses a planted link).
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let file = std::env::temp_dir().join(format!("loop-modelfile-{}-{nanos}", std::process::id()));
+    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&file).map_err(|e| e.to_string())?;
+    let written = f.write_all(format!("FROM {model}\nPARAMETER num_ctx 65536\n").as_bytes());
+    drop(f);
+    let made = written
+        .map_err(|e| e.to_string())
+        .and_then(|_| run_catalog_in(&ollama, &["create".into(), name.clone(), "-f".into(), file.to_string_lossy().into_owned()], None));
     let _ = std::fs::remove_file(&file);
-    made.ok().map(|_| name)
+    made.map(|_| name)
 }
 
 pub(crate) fn run_catalog_in(resolved: &str, args: &[String], dir: Option<&std::path::Path>) -> Result<String, String> {

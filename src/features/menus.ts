@@ -76,7 +76,7 @@ export function openMenu(anchor, { title, items, search, empty, at }: MenuOption
   const box = anchor && anchor.getBoundingClientRect();
   // An anchor that is not on screen (inside a closed popover, or redrawn away) measures 0 x 0 at the
   // top-left corner; open at the pointer instead.
-  const lost = !box || (!box.width && !box.height);
+  const lost = !box || (!box.width && !box.height) || box.bottom < 0 || box.right < 0 || box.top > window.innerHeight || box.left > window.innerWidth;
   const r = at
     ? { left: at.x, right: at.x, top: at.y, bottom: at.y }
     : lost

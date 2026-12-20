@@ -230,14 +230,20 @@ fn update_dir() -> Result<PathBuf, String> {
             .ok_or("Could not find your home folder to download the update into.")?;
         let dir = base.join("loop-update");
         std::fs::create_dir_all(&base).map_err(|e| e.to_string())?;
+        // SAFETY: getuid has no preconditions and cannot fail.
+        let uid = unsafe { libc::getuid() };
+        // The folder that holds it must be ours (or root's) and closed to others too, or someone could
+        // rename our folder away and put their own in its place.
+        let parent = std::fs::metadata(&base).map_err(|e| e.to_string())?;
+        if !parent.is_dir() || (parent.uid() != uid && parent.uid() != 0) || parent.mode() & 0o022 != 0 {
+            return Err(format!("{} can be changed by other users, so the update was not downloaded there.", base.display()));
+        }
         if let Err(e) = std::fs::DirBuilder::new().mode(0o700).create(&dir) {
             if e.kind() != std::io::ErrorKind::AlreadyExists {
                 return Err(e.to_string());
             }
         }
         let meta = std::fs::symlink_metadata(&dir).map_err(|e| e.to_string())?;
-        // SAFETY: getuid has no preconditions and cannot fail.
-        let uid = unsafe { libc::getuid() };
         if !meta.is_dir() || meta.uid() != uid {
             return Err(format!("{} is not a folder owned by you, so the update was not downloaded.", dir.display()));
         }

@@ -60,7 +60,7 @@ coordinate actions need a prior screenshot and Finder automation permission to f
    `hermes.css`. Still open: the session composer is still three rows (a Tools popover would need script changes).
    **Settings, Models and Create dialogs are restyled for the Hermes looks** in `src/styles/sheets.css`: Settings is a centred 1080px
    card with a separate nav column, Create has one spacing rhythm and a footer that no longer floats, Models gets a solid card; the
-   backdrop is darker and blurred. Chat typography is still open.
+   backdrop is darker and blurred. **Chat typography is done for the Hermes looks** (`src/styles/chat-type.css`: the renderer shifts markdown levels down by one, so `##` is an `h3`; three heading steps on the `--fs-*` scale, one list indent, one block rhythm). Checked in the real WebKitGTK build under Xvfb at 1366x768: two bugs only it showed were fixed (the Settings nav column used a gradient with a pixel stop, which WebKitGTK does not scale under the automatic zoom; the Home agent grid had a leftover `grid-template-columns` that made cards uneven).
 4. Keep splitting `app.ts` (about 3,300 lines): attachments, onboarding/import sheets, shortcuts, spaces.
    Method: move a block, add `export` to what it needs, re-export from app.ts, `tsc`, smoke, `shots-diff` = 0.
 5. Unverified on real hardware: PC control on Linux/macOS, the llama.cpp crash (0xC0000005) on Windows, the

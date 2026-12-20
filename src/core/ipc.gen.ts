@@ -485,6 +485,7 @@ export interface UpdateInfo {
   installerName: string | null;
   installerSize: number;
   checksumUrl: string | null;
+  method: string | null;
 }
 
 /** `agents::Variant` in src-tauri/src/agents.rs */
@@ -568,7 +569,7 @@ export interface Commands {
   hub_status: { args: Record<string, never>; result: Progress[] };
   /** Run an agent's documented install command (exactly the string already shown in the UI) and stream its output as `install-out:<agent_id>` events. The frontend must have shown that literal command and gotten an explicit click before calling this, this function does not ask again. (features.rs) */
   install_agent: { args: { agentId: string }; result: InstallDone };
-  /** Launch the verified installer, then quit so it can replace the app. (features.rs) */
+  /** Apply the verified update, then quit: on Windows and macOS so the installer can replace the app, on Linux because the updated copy has already been started. A failure keeps Loop open. (features.rs) */
   install_update: { args: { path: string }; result: void };
   /** lib.rs */
   kill_session: { args: { id: string }; result: void };

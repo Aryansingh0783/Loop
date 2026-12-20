@@ -116,11 +116,16 @@ pub async fn download_update(installer_url: String, checksum_url: String, name: 
         .map_err(|e| e.to_string())?
 }
 
-/// Launch the verified installer, then quit so it can replace the app.
+/// Apply the verified update, then quit: on Windows and macOS so the installer can replace the
+/// app, on Linux because the updated copy has already been started. A failure keeps Loop open.
 #[tauri::command]
-pub fn install_update(path: String, app: AppHandle) -> Result<(), String> {
-    updater::install(&path)?;
-    app.exit(0);
+pub async fn install_update(path: String, app: AppHandle) -> Result<(), String> {
+    let quit = tauri::async_runtime::spawn_blocking(move || updater::install(&path))
+        .await
+        .map_err(|e| e.to_string())??;
+    if quit {
+        app.exit(0);
+    }
     Ok(())
 }
 

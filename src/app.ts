@@ -1,3 +1,4 @@
+import { dismissSplash } from './core/splash';
 import { appendLoadLog, crashPlan, LOAD_WINDOW_MS, loadFailureNotice } from './core/crash';
 import { TERM_LIGHT, TERM_THEMES } from './core/term-themes';
 export { TERM_THEMES };
@@ -637,6 +638,7 @@ export async function resolveRequiredModel(a, requestedModel, { quiet = false } 
 
 async function boot() {
   if (!T) {
+    document.getElementById('splash')?.remove();
     $('startupRecovery').querySelector('p').textContent = 'Loop needs to run inside its desktop window.';
     return;
   }
@@ -644,6 +646,7 @@ async function boot() {
   try {
     info = await invoke('list_agents');
   } catch (err) {
+    document.getElementById('splash')?.remove();
     $('startupRecovery').querySelector('p').textContent = 'The backend did not respond: ' + String(err);
     return;
   }
@@ -704,6 +707,7 @@ async function boot() {
 
   $('startupRecovery').remove();
   $('app').hidden = false;
+  dismissSplash();
 
   applyTheme();
   applyZoom();

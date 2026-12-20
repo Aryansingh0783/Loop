@@ -21,6 +21,7 @@ import './styles/sidebar.css';
 import './styles/composer-home.css';
 import './styles/sheets.css';
 import './styles/chat-type.css';
+import './styles/motion.css';
 import './app';
 import './features/palette';
 import './features/prompts';

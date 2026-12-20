@@ -16,13 +16,36 @@
           document.documentElement.dataset.style = s.style === 'solid' ? 'solid' : 'glass';
           var acc = { sky: ['#5cc8ff', '#0b6fb0'], violet: ['#b69cff', '#6a3fd0'], amber: ['#ffc04d', '#9a6200'], rose: ['#ff7aa2', '#b8325c'], mint: ['#4fe3c1', '#0f7f68'] }[s.accent];
           if (acc) document.documentElement.style.setProperty('--brand', acc[t === 'light' ? 1 : 0]);
+          // The loading screen takes the saved look's own colours, so it never flashes the wrong ones.
+          var look = { hermes: ['#0a0a25', '#f2f2f2'], 'hermes-black': ['#000000', '#e6e6e6'], 'hermes-light': ['#ffffff', '#12122a'] }[s.palette] || (t === 'light' ? ['#ffffff', '#12122a'] : ['#0a0a25', '#f2f2f2']);
+          document.documentElement.style.setProperty('--splash-bg', look[0]);
+          document.documentElement.style.setProperty('--splash-ink', look[1]);
+          // If the app never mounts, step aside after 9 s so the "couldn't load" screen (10 s) can show.
+          setTimeout(function () { var el = document.getElementById('splash'); if (el) el.remove(); }, 9000);
         } catch (e) {}
       })();
     </script>
+    <style>
+      /* Loading screen: the Loop mark on the window colour. It fades in after 80 ms (so a fast start never flashes it),
+       * breathes while the app starts, and fades out when the window is ready. transform and opacity only. */
+      #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--splash-bg, #0a0a25); color: var(--splash-ink, #f2f2f2); transition: opacity 320ms ease; }
+      #splash.done { opacity: 0; pointer-events: none; }
+      #splash svg { width: 84px; height: auto; opacity: 0; animation: splash-in 420ms 80ms ease-out forwards, splash-breathe 2.2s 500ms ease-in-out infinite; }
+      #splash .splash-line { position: absolute; left: 50%; top: calc(50% + 64px); width: 72px; height: 2px; margin-left: -36px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); opacity: 0; animation: splash-in 420ms 300ms ease-out forwards; }
+      #splash .splash-line::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 2px; background: currentColor; opacity: 0.7; animation: splash-run 1.3s ease-in-out infinite; }
+      @keyframes splash-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+      @keyframes splash-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.045); opacity: 0.78; } }
+      @keyframes splash-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { #splash svg { animation: splash-in 1ms 80ms forwards; } #splash .splash-line::after { animation: none; width: 100%; opacity: 0.35; } #splash { transition: none; } }
+    </style>
     <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
     <link rel="icon" type="image/png" href="/brand/favicon.png" />
   </head>
   <body>
+    <div id="splash" role="status" aria-label="Loading Loop">
+      <svg viewBox="0 0 511 336" aria-hidden="true"><path fill="currentColor" d="M215.73 6.92 A168 168 0 1 0 312.91 83.00 L268.26 109.66 A116 116 0 1 1 200.70 56.71 Z M295.27 329.08 A168 168 0 1 0 198.09 253.00 L242.74 226.34 A116 116 0 1 1 310.30 279.29 Z"/></svg>
+      <span class="splash-line" aria-hidden="true"></span>
+    </div>
     <!-- Shown only if app.js never mounts (missing asset, script error at load). -->
     <main id="startupRecovery" role="alert">
       <section>

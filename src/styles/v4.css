@@ -5,12 +5,6 @@
 /* ===================== Sand Dark: Claude's dark theme ===================== */
 
 /* both Sand palettes share the flat Claude window */
-@media (min-width: 700px) {
-  :root[data-palette='claude-dark'][data-layout='calm'] .app-body { gap: 0 !important; padding: 0 !important; }
-  :root[data-palette='claude-dark'][data-layout='calm'] .main { border-radius: 0 !important; box-shadow: none !important; border-left: 1px solid var(--line); }
-  :root:root[data-palette='claude-dark'][data-layout='calm'] { --rail-w: 256px; }
-  :root[data-palette='claude-dark'][data-layout='calm'] .rail { box-sizing: border-box; padding: 10px 12px; border-radius: 0; background: transparent; box-shadow: none; }
-}
 
 /* the session header keeps the agent visible, quietly, next to the title */
 

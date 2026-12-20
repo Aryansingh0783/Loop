@@ -401,28 +401,6 @@ dialog.palette::backdrop {
 
 /* ---------------------------------------------------------------- appearance */
 
-.accent-seg {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-.accent-swatch {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  background: var(--swatch);
-  box-shadow: inset 0 0 0 2px var(--surface);
-  transition: transform 0.12s var(--ease);
-}
-.accent-swatch:hover {
-  transform: scale(1.08);
-}
-.accent-swatch.on {
-  border-color: var(--swatch);
-}
-
 /* ---------------------------------------------------------------- search */
 
 .search-box {
@@ -747,59 +725,6 @@ dialog.palette::backdrop {
 }
 
 /* Home: one-click continue cards */
-.continue-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 8px;
-  margin: 14px 0 0;
-}
-.continue-row[hidden] {
-  display: none;
-}
-.continue-label {
-  flex: 1 0 100%;
-  color: var(--faint);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-.continue-card {
-  display: grid;
-  flex: 1 1 200px;
-  gap: 2px;
-  min-width: 0;
-  max-width: 330px;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  text-align: left;
-}
-.continue-card:hover {
-  border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
-}
-.continue-title {
-  overflow: hidden;
-  font-size: 12.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.continue-meta {
-  color: var(--faint);
-  font-size: 11.5px;
-}
-.continue-more {
-  align-self: center;
-  padding: 6px 10px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-}
-.continue-more:hover {
-  color: var(--text);
-}
 /* Status-bar usage */
 .live-usage-item.hot {
   color: var(--warn);

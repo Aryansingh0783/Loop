@@ -48,6 +48,9 @@ pub struct UpdateInfo {
     pub installer_size: u64,
     /// Present only when the release publishes a checksum for the installer.
     pub checksum_url: Option<String>,
+    /// How the update is applied: "msi", "dmg", "appimage" or "deb". None when this copy of Loop
+    /// was installed some other way (Arch package, source build) and must be updated by hand.
+    pub method: Option<String>,
 }
 
 fn curl() -> Result<String, String> {
@@ -109,20 +112,66 @@ pub fn is_newer(latest: &str, current: &str) -> bool {
     a > b
 }
 
-fn installer_suffix() -> &'static [&'static str] {
-    if cfg!(windows) {
-        &[".msi"]
-    } else if cfg!(target_os = "macos") {
-        &[".dmg"]
-    } else {
-        &[".appimage", ".deb"]
+/// The path of the running binary. After a package upgrade replaces it, Linux reports the old
+/// inode as "<path> (deleted)"; the new file sits at the same path.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn exe_path() -> Option<PathBuf> {
+    let p = std::env::current_exe().ok()?;
+    let s = p.to_string_lossy();
+    Some(PathBuf::from(s.strip_suffix(" (deleted)").unwrap_or(&s)))
+}
+
+/// The AppImage file this process runs from, if any (the AppImage runtime sets $APPIMAGE).
+#[cfg(all(unix, not(target_os = "macos")))]
+fn appimage_path() -> Option<PathBuf> {
+    let p = PathBuf::from(std::env::var_os("APPIMAGE")?);
+    p.is_file().then_some(p)
+}
+
+/// True when dpkg owns the running binary, i.e. Loop was installed from the .deb.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn installed_by_dpkg() -> bool {
+    let Some(exe) = exe_path() else { return false };
+    Command::new("dpkg-query")
+        .arg("-S")
+        .arg(&exe)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+/// The update method for this copy of Loop. Linux has to match how it was installed: an AppImage
+/// is replaced in place, a .deb install is upgraded through the package manager, and anything else
+/// (pacman, a source build) is left to the user, since installing a .deb or AppImage beside it
+/// would leave two copies.
+fn method() -> Option<&'static str> {
+    #[cfg(windows)]
+    {
+        Some("msi")
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Some("dmg")
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        if appimage_path().is_some() {
+            Some("appimage")
+        } else if installed_by_dpkg() {
+            Some("deb")
+        } else {
+            None
+        }
     }
 }
 
-fn pick(release: Release, current: &str) -> UpdateInfo {
-    let installer = installer_suffix()
-        .iter()
-        .find_map(|sfx| release.assets.iter().find(|a| a.name.to_ascii_lowercase().ends_with(sfx)));
+fn pick(release: Release, current: &str, method: Option<&str>) -> UpdateInfo {
+    let suffix = method.map(|m| format!(".{m}"));
+    let installer = suffix
+        .as_deref()
+        .and_then(|sfx| release.assets.iter().find(|a| a.name.to_ascii_lowercase().ends_with(sfx)));
     let checksum_url = installer.and_then(|i| {
         let want = format!("{}.sha256", i.name);
         release.assets.iter().find(|a| a.name == want).map(|a| a.browser_download_url.clone())
@@ -138,6 +187,7 @@ fn pick(release: Release, current: &str) -> UpdateInfo {
         installer_name: installer.map(|i| i.name.clone()),
         installer_size: installer.map_or(0, |i| i.size),
         checksum_url,
+        method: installer.and(method).map(str::to_string),
     }
 }
 
@@ -152,7 +202,7 @@ pub fn check() -> Result<UpdateInfo, String> {
         LATEST_URL,
     ])?;
     let release: Release = serde_json::from_slice(&body).map_err(|_| "GitHub returned an unexpected reply.".to_string())?;
-    Ok(pick(release, env!("CARGO_PKG_VERSION")))
+    Ok(pick(release, env!("CARGO_PKG_VERSION"), method()))
 }
 
 /// Only GitHub release downloads are accepted, so the webview cannot turn
@@ -194,9 +244,10 @@ pub fn download(installer_url: &str, checksum_url: &str, name: &str) -> Result<S
     Ok(path_s)
 }
 
-/// Start the verified installer. The caller quits the app right after, so
-/// the installer can replace the running files.
-pub fn install(path: &str) -> Result<(), String> {
+/// Apply the verified update. Returns true when the caller should quit: on Windows and macOS the
+/// installer takes over from here; on Linux the update is already in place and a new copy of Loop
+/// has been started. On error nothing was changed and Loop keeps running.
+pub fn install(path: &str) -> Result<bool, String> {
     let p = PathBuf::from(path);
     let in_update_dir = p.parent() == Some(std::env::temp_dir().join("ezcli-update").as_path());
     if !in_update_dir || !p.is_file() {
@@ -205,16 +256,87 @@ pub fn install(path: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         Command::new("msiexec").args(["/i", path, "/passive"]).spawn().map_err(|e| e.to_string())?;
+        Ok(true)
     }
     #[cfg(target_os = "macos")]
     {
         Command::new("open").arg(path).spawn().map_err(|e| e.to_string())?;
+        Ok(true)
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        Command::new("xdg-open").arg(path).spawn().map_err(|e| e.to_string())?;
+        let lower = path.to_ascii_lowercase();
+        let relaunch = if lower.ends_with(".appimage") {
+            replace_appimage(&p)?
+        } else if lower.ends_with(".deb") {
+            install_deb(path)?;
+            exe_path().ok_or("The update is installed. Start Loop again to use it.")?
+        } else {
+            return Err("This update file cannot be installed here.".into());
+        };
+        Command::new(&relaunch)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| format!("The update is installed, but Loop could not restart ({e}). Start it again to use it."))?;
+        Ok(true)
     }
-    Ok(())
+}
+
+/// Swap the running AppImage for the new one. Linux keeps the running file's data alive, so the
+/// rename is safe while Loop runs; the copy goes next to the target first so the rename is atomic.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn replace_appimage(new: &std::path::Path) -> Result<PathBuf, String> {
+    use std::os::unix::fs::PermissionsExt;
+    let target = appimage_path().ok_or("Loop is not running from an AppImage, so it cannot replace one.")?;
+    let staged = target.with_extension("update-tmp");
+    let fail = |e: std::io::Error| {
+        let _ = std::fs::remove_file(&staged);
+        format!("Could not replace {}: {e}", target.display())
+    };
+    std::fs::copy(new, &staged).map_err(fail)?;
+    std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o755)).map_err(fail)?;
+    std::fs::rename(&staged, &target).map_err(fail)?;
+    let _ = std::fs::remove_file(new);
+    Ok(target)
+}
+
+/// Upgrade the .deb through the system package manager, behind the desktop's password prompt
+/// (pkexec). Waits for it to finish so a cancelled or failed install leaves Loop open.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn install_deb(path: &str) -> Result<(), String> {
+    let manual = format!("Run this in a terminal instead: sudo apt install {path}");
+    let have = |c: &str| ["/usr/bin/", "/bin/"].iter().any(|d| std::path::Path::new(&format!("{d}{c}")).is_file());
+    if !have("pkexec") {
+        return Err(format!("This system has no graphical password prompt (pkexec). {manual}"));
+    }
+    let mut cmd = Command::new("pkexec");
+    cmd.args(["env", "DEBIAN_FRONTEND=noninteractive"]);
+    if have("apt-get") {
+        cmd.args(["apt-get", "install", "-y", "--reinstall", "--allow-downgrades", path]);
+    } else {
+        cmd.args(["dpkg", "-i", path]);
+    }
+    let out = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("Could not start the installer: {e}. {manual}"))?;
+    match out.status.code() {
+        Some(0) => {
+            let _ = std::fs::remove_file(path);
+            Ok(())
+        }
+        // pkexec: 126 = the password prompt was dismissed, 127 = not authorized.
+        Some(126) | Some(127) => Err("The update was not installed: the password prompt was cancelled or refused.".into()),
+        _ => {
+            let err = String::from_utf8_lossy(&out.stderr);
+            let line = err.lines().rev().find(|l| !l.trim().is_empty() && !l.starts_with("W:")).unwrap_or("unknown error");
+            Err(format!("The package manager could not install the update ({}). {manual}", line.trim()))
+        }
+    }
 }
 
 #[cfg(test)]
@@ -238,13 +360,41 @@ mod tests {
             {"name":"ezCLI_9.0.0_aarch64.dmg","browser_download_url":"https://github.com/Aryansingh0783/ezCLI/releases/download/v9.0.0/ezCLI_9.0.0_aarch64.dmg","size":5}]}"#,
         )
         .unwrap();
-        let info = pick(r, "1.0.0");
+        let info = pick(r, "1.0.0", Some("msi"));
         assert!(info.available);
         assert_eq!(info.latest, "9.0.0");
-        if cfg!(windows) {
-            assert!(info.installer_name.as_deref().unwrap().ends_with(".msi"));
-            assert!(info.checksum_url.as_deref().unwrap().ends_with(".msi.sha256"));
-        }
+        assert!(info.installer_name.as_deref().unwrap().ends_with(".msi"));
+        assert!(info.checksum_url.as_deref().unwrap().ends_with(".msi.sha256"));
+        assert_eq!(info.method.as_deref(), Some("msi"));
+    }
+
+    fn linux_release() -> Release {
+        serde_json::from_str(
+            r#"{"tag_name":"v9.0.0","html_url":"https://github.com/x","assets":[
+            {"name":"Loop_9.0.0_amd64.AppImage","browser_download_url":"https://github.com/Aryansingh0783/Loop/releases/download/v9.0.0/Loop_9.0.0_amd64.AppImage","size":5},
+            {"name":"Loop_9.0.0_amd64.AppImage.sha256","browser_download_url":"https://github.com/Aryansingh0783/Loop/releases/download/v9.0.0/Loop_9.0.0_amd64.AppImage.sha256","size":1},
+            {"name":"Loop_9.0.0_amd64.deb","browser_download_url":"https://github.com/Aryansingh0783/Loop/releases/download/v9.0.0/Loop_9.0.0_amd64.deb","size":5},
+            {"name":"Loop_9.0.0_amd64.deb.sha256","browser_download_url":"https://github.com/Aryansingh0783/Loop/releases/download/v9.0.0/Loop_9.0.0_amd64.deb.sha256","size":1}]}"#,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn linux_update_matches_how_loop_was_installed() {
+        // A .deb install must get the .deb, not the AppImage that sorts first in the release.
+        let deb = pick(linux_release(), "1.0.0", Some("deb"));
+        assert_eq!(deb.installer_name.as_deref(), Some("Loop_9.0.0_amd64.deb"));
+        assert!(deb.checksum_url.as_deref().unwrap().ends_with(".deb.sha256"));
+        assert_eq!(deb.method.as_deref(), Some("deb"));
+
+        let app = pick(linux_release(), "1.0.0", Some("appimage"));
+        assert_eq!(app.installer_name.as_deref(), Some("Loop_9.0.0_amd64.AppImage"));
+        assert_eq!(app.method.as_deref(), Some("appimage"));
+
+        // Arch package or source build: no installer, so the UI sends the user to the release page.
+        let other = pick(linux_release(), "1.0.0", None);
+        assert!(other.available);
+        assert!(other.installer_url.is_none() && other.checksum_url.is_none() && other.method.is_none());
     }
 
     #[test]

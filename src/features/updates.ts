@@ -58,10 +58,15 @@ const Updates = (() => {
       return;
     }
     const verified = info.installerUrl && info.checksumUrl;
+    const how = {
+      deb: 'checks it against the published SHA-256, then upgrades the installed package. Your system asks for your password; Loop then restarts. Running sessions stop.',
+      appimage: 'checks it against the published SHA-256, replaces this AppImage with it and restarts. Running sessions stop.',
+    }[info.method] || 'checks it against the published SHA-256, then starts the installer and closes. Running sessions stop.';
+    const manual = info.method === null && info.installerUrl === null && /linux/i.test(navigator.userAgent)
+      ? 'This copy of Loop was not installed from the .deb or AppImage (for example the Arch package), so update it the way you installed it. Open the release page for details.'
+      : 'This release has no checksum for your platform, so Loop will not install it automatically. Open the release page to download it.';
     body.innerHTML = `<p class="update-line"><strong>Loop ${esc(info.latest)}</strong> is available. You have ${esc(info.current)}.</p>
-      <p class="note">${verified
-        ? `Loop downloads ${esc(info.installerName)}${size}, checks it against the published SHA-256, then starts the installer and closes. Running sessions stop.`
-        : 'This release has no checksum for your platform, so Loop will not install it automatically. Open the release page to download it.'}</p>
+      <p class="note">${verified ? `Loop downloads ${esc(info.installerName)}${size}, ${how}` : manual}</p>
       ${notes}`;
     act.hidden = false;
     act.textContent = verified ? 'Download and install' : 'Open release page';
@@ -73,13 +78,13 @@ const Updates = (() => {
     const act = sheet.querySelector('[data-install]');
     if (act.dataset.mode === 'page') return openUrl(info.pageUrl);
     const live = state.sessions.filter((s) => s.status === 'running').length;
-    if (live && !(await confirmDialog('Install the update?', `${live} running session${live > 1 ? 's' : ''} will stop when Loop closes for the installer.`, 'Install'))) return;
+    if (live && !(await confirmDialog('Install the update?', `${live} running session${live > 1 ? 's' : ''} will stop when Loop closes for the update.`, 'Install'))) return;
     busy = true;
     act.disabled = true;
     act.textContent = 'Downloading…';
     try {
       const path = await invoke('download_update', { installerUrl: info.installerUrl, checksumUrl: info.checksumUrl, name: info.installerName });
-      act.textContent = 'Starting installer…';
+      act.textContent = info.method === 'deb' ? 'Installing… (enter your password)' : info.method === 'appimage' ? 'Installing…' : 'Starting installer…';
       snapshotParked();
       await invoke('install_update', { path });
     } catch (err) {

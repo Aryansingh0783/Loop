@@ -569,7 +569,11 @@ pub fn parse_catalog(stdout: &str) -> Vec<String> {
 /// text.
 pub fn parse_catalog_for(from: &ModelsFrom, stdout: &str) -> Vec<String> {
     match from.catalog.as_deref() {
-        Some("ollama") => parse_ollama_catalog(stdout),
+        // Loop's own 64k-context copies, made for Hermes, are not separate models to pick.
+        Some("ollama") => parse_ollama_catalog(stdout)
+            .into_iter()
+            .filter(|m| !m.split(':').next().unwrap_or(m).ends_with("-loop64k"))
+            .collect(),
         Some("lmstudio") => parse_lmstudio_catalog(stdout),
         Some("codex") => parse_codex_catalog(stdout),
         Some("opencode-free") => parse_opencode_free(stdout),
@@ -964,6 +968,23 @@ fn unix_cli_dirs() -> Vec<PathBuf> {
     }
     out.push(PathBuf::from("/usr/local/bin"));
     out.push(PathBuf::from("/snap/bin"));
+    // A Node.js unpacked somewhere (e.g. /opt/node) and linked into /usr/local/bin keeps `npm -g`
+    // commands next to the real npm, not next to the link: add that folder too.
+    let path_dirs = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default();
+    let real_npm_dirs: Vec<PathBuf> = path_dirs
+        .iter()
+        .chain(out.iter())
+        .filter_map(|d| std::fs::canonicalize(d.join("npm")).ok())
+        .filter_map(|p| p.parent().map(|d| d.to_path_buf()))
+        // npm itself lives in lib/node_modules/npm/bin; the commands go in <prefix>/bin.
+        .map(|d| if d.ends_with("node_modules/npm/bin") { d.join("../../../../bin") } else { d })
+        .filter_map(|d| std::fs::canonicalize(d).ok())
+        .collect();
+    for d in real_npm_dirs {
+        if !out.contains(&d) {
+            out.push(d);
+        }
+    }
     out
 }
 
@@ -1042,9 +1063,13 @@ pub fn resolve_command(cmd: &str) -> Option<String> {
 pub fn describe(agents: &[AgentDef]) -> Vec<AgentOut> {
     agents
         .iter()
-        .map(|a| {
+        .filter_map(|a| {
             let resolved = resolve_command(&a.command);
-            AgentOut {
+            // ChatGPT has no CLI anyone can install; it is only listed when one is on PATH.
+            if a.id == "chatgpt" && resolved.is_none() {
+                return None;
+            }
+            Some(AgentOut {
                 id: a.id.clone(),
                 label: a.label.clone(),
                 vendor: a.vendor.clone(),
@@ -1076,7 +1101,7 @@ pub fn describe(agents: &[AgentDef]) -> Vec<AgentOut> {
                 fallback_models: a.fallback_models.clone(),
                 session_new: a.session.as_ref().is_some_and(|s| !s.new_args.is_empty()),
                 session_resume: a.session.as_ref().is_some_and(|s| !s.resume_args.is_empty()),
-            }
+            })
         })
         .collect()
 }
@@ -1143,6 +1168,8 @@ pub fn hermes_local_args(model_id: &str) -> Vec<String> {
 pub fn hermes_local_ids(ollama: Vec<String>, lmstudio: Vec<String>) -> Vec<String> {
     ollama
         .into_iter()
+        // Loop's own 64k-context copies (made when Hermes starts on a model) are not listed twice.
+        .filter(|m| !m.split(':').next().unwrap_or(m).ends_with("-loop64k"))
         .map(|m| format!("ollama/{m}"))
         .chain(lmstudio.into_iter().map(|m| format!("lmstudio/{m}")))
         .collect()
@@ -2240,6 +2267,11 @@ mod tests {
         // not in the catalog the backend fetched: nothing is passed through
         assert_eq!(build_argv(&hermes, "default", "ollama/other", "", Some(&cat)), ["chat"]);
         assert!(hermes_local_args("ollama/").is_empty() && hermes_local_args("plain").is_empty());
+        // Loop's own 64k-context copies are not offered as models of their own.
+        assert_eq!(
+            hermes_local_ids(vec!["qwen3:8b".into(), "qwen3-8b-loop64k:latest".into()], Vec::new()),
+            vec!["ollama/qwen3:8b".to_string()]
+        );
         assert!(model_selection_is_valid(&hermes, "default", Some(&cat)));
     }
 

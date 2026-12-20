@@ -183,7 +183,7 @@ export const Installer = (() => {
     open(list[0].id); // builds the sheet
     current = null;
     sheet.querySelector('h2').textContent = `Install ${list.length} agent${list.length === 1 ? '' : 's'}?`;
-    sheet.querySelector('.install-body').innerHTML = `<p class="note">Loop will run these commands one after another, the same ones you'd run in a terminal. If this PC has no Node.js, it is installed first (winget, or the official portable Node.js from nodejs.org, checked against its published SHA-256). Each agent brings its own models; you sign in to each one the first time you start it.</p>
+    sheet.querySelector('.install-body').innerHTML = `<p class="note">Loop will run these commands one after another, the same ones you'd run in a terminal. If this PC has no Node.js, it is installed first (${/Windows/i.test(navigator.userAgent) ? 'winget, or ' : ''}the official portable Node.js from nodejs.org, checked against its published SHA-256). Each agent brings its own models; you sign in to each one the first time you start it.</p>
       <pre class="install-cmd">${list.map((a) => `${esc(a.label)}:  ${esc(a.install)}`).join('\n')}</pre>`;
     const act = sheet.querySelector('[data-run]');
     act.hidden = false;

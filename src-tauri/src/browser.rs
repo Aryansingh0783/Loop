@@ -184,6 +184,9 @@ fn open_or_navigate(app: &AppHandle, url: tauri::Url) -> Result<()> {
             .inner_size(1200.0, 820.0)
             .min_inner_size(640.0, 480.0)
             .build();
+        if let Ok(w) = &built {
+            crate::winstate::clamp_to_monitor(w);
+        }
         let _ = tx.send(built.map(|_| ()).map_err(|e| e.to_string()));
     })
     .map_err(|e| anyhow!("could not reach the UI thread: {e}"))?;

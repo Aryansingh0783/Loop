@@ -116,3 +116,10 @@ function renameSpace(sp) {
   renderHome();
   if (active()) renderHead();
 }
+
+/** Lets a feature module wrap or replace `selectSpace` (ES imports are read-only). */
+export function __set_selectSpace(value) {
+  // @ts-expect-error A function declaration can be reassigned at run time; this is how a feature wraps a core function.
+  selectSpace = value;
+  return value;
+}

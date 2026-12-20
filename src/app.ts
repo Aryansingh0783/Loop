@@ -754,7 +754,7 @@ export function renderAll() {
 }
 
 /* spaces (the rail of project folders) live in features/spaces.ts */
-export { addSpace, chooseFolder, renderSpaces, selectSpace, sessionDot, spaceMenu } from './features/spaces';
+export { __set_selectSpace, addSpace, chooseFolder, renderSpaces, selectSpace, sessionDot, spaceMenu } from './features/spaces';
 import { addSpace, chooseFolder, renderSpaces, selectSpace, spaceMenu } from './features/spaces';
 
 /* session tabs live in features/tabs.ts */
@@ -2173,13 +2173,6 @@ boot();
 /** Lets a feature module wrap or replace `quitting` (ES imports are read-only). */
 export function __set_quitting(value) {
   quitting = value;
-  return value;
-}
-
-/** Lets a feature module wrap or replace `selectSpace` (ES imports are read-only). */
-export function __set_selectSpace(value) {
-  // @ts-expect-error A function declaration can be reassigned at run time; this is how a feature wraps a core function.
-  selectSpace = value;
   return value;
 }
 

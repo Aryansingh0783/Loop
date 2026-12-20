@@ -19,6 +19,7 @@ import './styles/knowledge.css';
 import './styles/later.css';
 import './styles/hermes.css';
 import './styles/sidebar.css';
+import './styles/composer-home.css';
 import './app';
 import './features/palette';
 import './features/prompts';

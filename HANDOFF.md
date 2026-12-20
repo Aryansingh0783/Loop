@@ -54,7 +54,10 @@ coordinate actions need a prior screenshot and Finder automation permission to f
    palette blocks in `hermes.css` alias their legacy variables to it (zero pixels changed: `shots-diff` identical,
    `scripts/css-vars.mjs --compare` shows no custom property changed). Next: the nine older palettes in `styles.css`, then
    point component rules at `--tk-*` and delete the per-sheet redefinitions. Use `scripts/css-vars.mjs` as the gate.
-3. Restyle Models / Settings / Create dialogs, chat typography and home.
+3. Restyle Models / Settings / Create dialogs and chat typography. **Home and the message box are done for the Hermes looks:**
+   `src/styles/composer-home.css` shows "Your agents" (ready / click to install, selected ringed) under the composer, makes Send/Start a
+   filled button and the toggle chips pills with a round on/off dot. CSS only; the few `!important` beat ones in `overhaul.css` /
+   `hermes.css`. Still open: the session composer is still three rows (a Tools popover would need script changes).
 4. Keep splitting `app.ts` (about 3,300 lines): attachments, onboarding/import sheets, shortcuts, spaces.
    Method: move a block, add `export` to what it needs, re-export from app.ts, `tsc`, smoke, `shots-diff` = 0.
 5. Unverified on real hardware: PC control on Linux/macOS, the llama.cpp crash (0xC0000005) on Windows, the

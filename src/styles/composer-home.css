@@ -1,0 +1,65 @@
+/* Home and the message box in the three Hermes looks: the second half of the redesign (the first is sidebar.css).
+ * This file owns what the earlier sheets could not agree on:
+ *
+ *   Home      composer, quick starts, then "Your agents" as a row of readiness cards (ready / free / click to install,
+ *             the selected one ringed), then recent sessions. The agents were built in the DOM but hidden.
+ *   Composer  Send and Start are a filled button, the toggle chips (Web, PC control, Thinking, Knowledge) are pills with a
+ *             round dot for on and off, not square boxes.
+ *
+ * CSS only: no markup or script change. The older palettes are untouched (every rule is scoped to the Hermes looks).
+ * The few !important are there to beat !important rules in overhaul.css and hermes.css; delete both together.
+ */
+
+/* ------------------------------------------------------------------ home */
+:root:root:root[data-palette^='hermes'][data-layout] .home .dash-col-side { display: contents !important; }
+:root:root:root[data-palette^='hermes'][data-layout] .home .dash-col-side .dash-promo { display: none !important; }
+:root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets { display: flex !important; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 10px; order: 3; margin: 0; }
+:root:root:root[data-palette^='hermes'][data-layout] .home .dash-table { order: 4; }
+:root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets > :is(.dash-section-head, .agent-grid) { flex: 1 1 100%; min-width: 0; margin-bottom: 0; }
+/* Team chat and Web chat, under the cards */
+:root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets > :is(.home-team, .home-webchat) {
+  flex: 0 0 auto; width: auto; height: 36px; min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--h-r-control); gap: 8px;
+  background: var(--h-ink-5); color: var(--muted); font-size: 13.5px; font-weight: 500;
+}
+:root:root:root[data-palette^='hermes'][data-layout] .home .dash-assets > :is(.home-team, .home-webchat):hover { background: var(--h-ink-10); color: var(--text); }
+/* two rows, scrolling sideways: twelve agents must not push Recent sessions off the page */
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-grid {
+  display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 10px;
+  overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; scrollbar-color: var(--h-ink-24) transparent;
+}
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card {
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; box-sizing: border-box;
+  border: 0; border-radius: var(--h-r-card); background: var(--h-card); box-shadow: none; color: var(--text); text-align: left;
+  transition: background var(--h-fast), box-shadow var(--h-fast);
+}
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card:hover:not(.selected) { background: color-mix(in srgb, var(--h-base) 7%, var(--h-card)); transform: none; }
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card.selected { background: var(--h-card); box-shadow: inset 0 0 0 1.5px var(--h-brand-ink); }
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card.missing { opacity: 1; }
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card.missing .agent-card-name { color: var(--muted); }
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card-ico { width: 30px; height: 30px; flex: none; border-radius: var(--h-r-float); background: var(--h-ink-7); color: var(--text); }
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card-name { font-size: 14px; font-weight: 600; color: var(--text); }
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card-meta { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card-meta::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--h-online); }
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card.missing .agent-card-meta::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+:root:root:root[data-palette^='hermes'][data-layout] .home .agent-card .free-badge { display: none; }
+
+/* ------------------------------------------------------------ message box */
+:root:root:root[data-palette^='hermes'][data-layout] .send-btn {
+  height: 34px; padding: 0 18px !important; border-radius: var(--h-r-control) !important;
+  background: var(--h-blue) !important; color: var(--h-on-brand) !important; font: 600 14px/1 var(--h-sans);
+}
+:root:root:root[data-palette^='hermes'][data-layout] .send-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--h-blue) 86%, #fff) !important; }
+:root:root:root[data-palette^='hermes'][data-layout] .send-btn:focus-visible { outline: 2px solid var(--h-brand-ink); outline-offset: 2px; }
+:root:root:root[data-palette^='hermes'][data-layout] .send-btn:disabled { opacity: 0.45; }
+
+:root:root:root[data-palette^='hermes'][data-layout] #ptyComposer .web-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px 0 10px; box-sizing: border-box;
+  border-radius: 999px !important; border: 1px solid var(--h-ink-14) !important; background: transparent !important;
+  color: var(--muted); font-size: 13px; font-weight: 500;
+}
+:root:root:root[data-palette^='hermes'][data-layout] #ptyComposer .web-btn:hover { background: var(--h-ink-7) !important; color: var(--text); }
+:root:root:root[data-palette^='hermes'][data-layout] #ptyComposer .web-btn::before {
+  width: 8px; height: 8px; border-radius: 50% !important; border: 1.5px solid currentColor; background: transparent; opacity: 0.7;
+}
+:root:root:root[data-palette^='hermes'][data-layout] #ptyComposer .web-btn:is([data-mode='auto'], [data-mode='always']) { color: var(--text); background: var(--h-ink-5) !important; }
+:root:root:root[data-palette^='hermes'][data-layout] #ptyComposer .web-btn:is([data-mode='auto'], [data-mode='always'])::before { background: var(--h-online); border-color: var(--h-online); opacity: 1; }

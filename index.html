@@ -29,20 +29,20 @@
       })();
     </script>
     <style>
-      /* Loading screen: the Loop mark on the window colour. It fades in after 250 ms (so a fast start never flashes it),
+      /* Loading screen: the Loop mark on the window colour. It is on screen from the first paint and stays for at least 300 ms, so every launch shows it,
        * breathes while the app starts, and fades out when the window is ready. transform and opacity only. */
       html { background: var(--splash-bg, #0a0a25); }
       /* invisible for the first 250 ms: a start faster than that never shows it, so there is no flash of a bare colour */
-      #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--splash-bg, #0a0a25); color: var(--splash-ink, #f2f2f2); opacity: 0; animation: splash-in-bg 300ms 250ms ease-out forwards; transition: opacity 320ms ease; }
+      #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--splash-bg, #0a0a25); color: var(--splash-ink, #f2f2f2); opacity: 1; transition: opacity 320ms ease; }
       #splash.done { opacity: 0 !important; animation: none; pointer-events: none; }
       @keyframes splash-in-bg { to { opacity: 1; } }
-      #splash svg { width: 84px; height: auto; opacity: 0; animation: splash-in 420ms 300ms ease-out forwards, splash-breathe 2.2s 720ms ease-in-out infinite; }
-      #splash .splash-line { position: absolute; left: 50%; top: calc(50% + 64px); width: 72px; height: 2px; margin-left: -36px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); opacity: 0; animation: splash-in 420ms 520ms ease-out forwards; }
+      #splash svg { width: 84px; height: auto; opacity: 0; animation: splash-in 260ms ease-out forwards, splash-breathe 2.2s 300ms ease-in-out infinite; }
+      #splash .splash-line { position: absolute; left: 50%; top: calc(50% + 64px); width: 72px; height: 2px; margin-left: -36px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); opacity: 0; animation: splash-in 260ms 120ms ease-out forwards; }
       #splash .splash-line::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 2px; background: currentColor; opacity: 0.7; animation: splash-run 1.3s ease-in-out infinite; }
       @keyframes splash-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
       @keyframes splash-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.045); opacity: 0.78; } }
       @keyframes splash-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-      @media (prefers-reduced-motion: reduce) { #splash svg { animation: splash-in 1ms 300ms forwards; } #splash .splash-line::after { animation: none; width: 100%; opacity: 0.35; } #splash { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { #splash svg { animation: splash-in 1ms forwards; } #splash .splash-line::after { animation: none; width: 100%; opacity: 0.35; } #splash { transition: none; } }
     </style>
     <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
     <link rel="icon" type="image/png" href="/brand/favicon.png" />

@@ -45,6 +45,9 @@ coordinate actions need a prior screenshot and Finder automation permission to f
 **Still to do**
 1. Sidebar (`.rail-*`): rules in `calm.css`, `claude.css`, `v4.css`, `interact.css`, plus a `:root:root:root`
    hack in `calm.css`; give it one stylesheet like `session-head.css`.
+   **Done for the three Hermes looks:** `src/styles/sidebar.css` owns it. One 300px column (264 in medium windows): the icon
+   rail's buttons are now labelled rows (`.rail-panel` and `.rail-icons` are `display: contents`, `order` lays the rows out).
+   The older palettes keep their rules in `calm.css` / `claude.css` / `v4.css` (72 shots of four of them are identical).
 2. Tokens: `--faint` / `--ink-faint` are defined per theme in `styles.css`, `refine.css`, `reference.css`,
    `v4.css`. They are layered by palette, so merge them one palette at a time with `npm run contrast` + `shots-diff`.
    **Started:** `src/styles/tokens.css` now holds the Hermes, Hermes Light and Black values (`--tk-*`), and the three

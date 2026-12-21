@@ -1,5 +1,3 @@
-import { dismissSplash } from './core/splash';
-
 import { TERM_THEMES } from './core/term-themes';
 export { TERM_THEMES };
 
@@ -18,7 +16,7 @@ import { state } from './stores/app';
 import * as Usage from './lib/usage-parser';
 import { isContinuationMode, freshModeId, modelSwitchPlan } from './lib/session-routing';
 
-import { __set_renderChanges, applyExplorerWidth, changeKind, explorerRoot, refreshGit, renderChanges, renderExplorer, setExplorerOpen, startExplorerResize, toggleDir } from './features/explorer';
+import { __set_renderChanges, changeKind, explorerRoot, refreshGit, renderChanges, renderExplorer, setExplorerOpen, startExplorerResize, toggleDir } from './features/explorer';
 
 export { invoke, listen };
 export const T = window.__TAURI__;
@@ -27,98 +25,9 @@ export const $ = (id: string): HTMLElement | null => document.getElementById(id)
 export { __set_renderChanges, changeKind, refreshGit, renderChanges, renderExplorer, setExplorerOpen };
 export { Usage, isContinuationMode, freshModeId, modelSwitchPlan };
 
-/* ------------------------------------------------------------ preferences */
-
-export const PREFS_KEY = 'ezcli.v2';
-const DEFAULT_PREFS = {
-  theme: 'dark',
-  palette: 'hermes',
-  accent: 'hermes',
-  calm: true,
-  termFont: 'jetbrains',
-  termLine: 'comfortable',
-  termCursor: 'bar',
-  termBlink: true,
-  // Lines of output each terminal keeps to scroll back through. Every line costs memory in every open session, so the
-  // default is half of what it was; Settings > Terminal history raises or lowers it.
-  termScrollback: 10000,
-  // Off by default: the GPU renderer snaps cells to whole pixels, so text can look
-  // tighter than the HTML renderer at 100% display scale. Opt-in under Settings.
-  gpu: false,
-  pinnedSessions: [],
-  homeDraft: '',
-  fontSize: 13,
-  zoom: 1,
-  spaces: [],
-  activeSpace: null,
-  explorerOpen: false,
-  explorerWidth: 440,
-  explorerTab: 'files',
-  agentId: null,
-  // First-run detection is informative, not a gate. We persist dismissal too
-  // so experienced users are never shown the wizard repeatedly.
-  onboarded: false,
-  hermesLook: false,
-  picks: {},
-  openTarget: null,
-  closed: [],
-  history: [],
-  // Parked tabs persisted across restarts. Each entry is enough to relaunch
-  // the exact same CLI configuration; the process itself does not survive.
-  parked: [],
-  // Session counters we can honestly measure (we never call model APIs).
-  usage: {},
-  // Custom remote MCP servers the user configured themselves (Settings →
-  // Connectors), e.g. Klavis AI's Strata or any other MCP endpoint. Empty by
-  // default; ezCLI never adds one itself. Each entry is { id, name, url,
-  // enabled }. See public/features/connectors.js.
-  connectors: [],
-  // Build a Graphify graph for every project a session starts in.
-  graphAuto: true
-};
-
-function loadPrefs() {
-  try {
-    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
-  } catch {
-    return { ...DEFAULT_PREFS };
-  }
-}
-export const prefs = loadPrefs();
-// Loop has three looks (Hermes, Black, Light). A window that saved one of the palettes removed in 5.17
-// moves to Hermes.
-if (!prefs.hermesLook || !['hermes', 'hermes-black', 'hermes-light'].includes(prefs.palette)) {
-  prefs.hermesLook = true;
-  {
-    prefs.theme = 'dark';
-    prefs.palette = 'hermes';
-    prefs.accent = 'hermes';
-  }
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* storage unavailable */ }
-}
-let saveTimer = 0;
-export function savePrefs() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-    } catch {
-      /* storage unavailable; preferences just won't persist */
-    }
-  }, 150);
-}
-
-// Migrate the old single-Strata-field prefs (pre-connectors-list) into one
-// connector entry, once, and persist immediately so the stale `strataUrl`
-// key in localStorage can't re-trigger this on a later load (e.g. after the
-// user deliberately clears the connectors list down to empty).
-if (typeof prefs.strataUrl === 'string') {
-  if (prefs.strataUrl.trim() && !(prefs.connectors || []).length) {
-    prefs.connectors = [{ id: `c${Date.now().toString(36)}`, name: 'Strata', url: prefs.strataUrl.trim(), enabled: true }];
-  }
-  delete prefs.strataUrl;
-  savePrefs();
-}
+/* preferences (load, save and defaults) live in features/prefs.ts */
+export { PREFS_KEY, prefs, savePrefs } from './features/prefs';
+import { prefs, savePrefs } from './features/prefs';
 
 /* the terminal and theme setup live in features/terminal.ts */
 export { SCROLLBACK_CHOICES, __set_applyTheme, applyTermPrefs, applyTheme, createTerminal, cssRgb, effectivePalette, openTerminalPath, PALETTES, remeasureTerminals, resolvedTheme, scrollbackLines, setGpu, syncGpu, syncTermBackground, systemDark, TERM_FONTS, TERM_LINES, termLook, termOptions } from './features/terminal';
@@ -219,49 +128,8 @@ export function imageTransport(a) {
   return ['interactive_at_reference', 'clipboard_only', 'initial_flag', 'initial_positional', 'none'].includes(value) ? value : 'none';
 }
 
-/* ------------------------------------------------------------- persistence
- *
- * Sessions themselves cannot survive the app dying: the PTY and the agent
- * process go with it. What we persist is enough metadata to recreate the
- * tab in the same configuration (agent, model, mode, cwd, title) so a
- * restart does not lose the user's workspace. Restored tabs are "parked"
- * and show a Resume button that calls launch() to spawn a fresh CLI. */
-
-export function snapshotParked() {
-  if (!IS_MAIN_WINDOW) return;
-  prefs.activeBySpace = { ...state.activeBySpace };
-  if (state.activeId && active()) prefs.activeBySpace[active().spaceId] = state.activeId;
-  prefs.parked = state.sessions
-    .filter((s) => space(s.spaceId))
-    .map((s) => ({
-      id: s.id,
-      lastActive: s.lastOutputAt || s.startedAt,
-      spaceId: s.spaceId,
-      agentId: s.agentId,
-      modelId: s.modelId,
-      modeId: s.modeId,
-      effortId: s.effortId,
-      cwd: s.cwd,
-      title: s.title,
-      exitCode: s.exitCode,
-      providerSessionId: s.providerSessionId || '',
-      transcriptId: s.transcriptId || '',
-      prompts: (s.prompts || []).slice(-30),
-      wasRunning: s.status === 'running',
-      durationMs: Math.max(0, (s.lastOutputAt || Date.now()) - s.startedAt)
-    }));
-  savePrefs();
-}
-
-/** Count a finished session against the per-agent totals shown in Usage. */
-export function recordUsage(s) {
-  if (!s || !s.agentId) return;
-  const row = (prefs.usage[s.agentId] ||= { sessions: 0, seconds: 0, lastAt: 0 });
-  row.sessions += 1;
-  row.seconds += Math.max(0, Math.round(((s.lastOutputAt || Date.now()) - s.startedAt) / 1000));
-  row.lastAt = Date.now();
-  savePrefs();
-}
+/* saved-session persistence (parked snapshot, usage totals) lives in features/persistence.ts */
+export { recordUsage, snapshotParked } from './features/persistence';
 
 /** A syntactically safe saved dynamic-model id. It remains displayable before
  * a live catalog has been refreshed, but it is never enough to launch a
@@ -351,29 +219,6 @@ export function pick(a) {
   return p;
 }
 
-/** Fresh tabs may use a saved Plan/Auto choice, but a saved Continue/Resume
- * choice must never silently reconnect every tab to one provider conversation. */
-function normalizeSavedContinuationModes() {
-  let changed = false;
-  for (const a of state.agents) {
-    const p = prefs.picks[a.id];
-    if (!p || !isContinuationMode(a, p.mode)) continue;
-    p.mode = freshModeId(a, p.mode);
-    changed = true;
-  }
-  // A parked tab has no provider-side conversation identifier, only a generic
-  // `resume latest` argument. Reusing it after an app restart would therefore
-  // attach it to whatever unrelated conversation the CLI considers latest.
-  for (const sn of prefs.parked || []) {
-    const a = agent(sn.agentId);
-    if (!a || !isContinuationMode(a, sn.modeId)) continue;
-    sn.modeId = freshModeId(a, sn.modeId);
-    changed = true;
-  }
-  if (changed) savePrefs();
-  return changed;
-}
-
 export function resetContinuationPick(a) {
   const p = pick(a);
   if (!isContinuationMode(a, p.mode)) return false;
@@ -424,116 +269,9 @@ export async function resolveRequiredModel(a, requestedModel, { quiet = false } 
   return '';
 }
 
-/* ------------------------------------------------------------------- boot */
-
-async function boot() {
-  if (!T) {
-    document.getElementById('splash')?.remove();
-    $('startupRecovery').querySelector('p').textContent = 'Loop needs to run inside its desktop window.';
-    return;
-  }
-  let info;
-  try {
-    info = await invoke('list_agents');
-  } catch (err) {
-    document.getElementById('splash')?.remove();
-    $('startupRecovery').querySelector('p').textContent = 'The backend did not respond: ' + String(err);
-    return;
-  }
-  state.agents = info.agents;
-  state.homeCwd = info.cwd;
-  state.sep = info.sep || '\\';
-  state.configPath = info.config_path || '';
-  // Older builds persisted Continue/Resume as the default for every future
-  // tab. Those variants reopen a provider's globally latest conversation, so
-  // reset the saved carry-over once rather than recreating one chat everywhere.
-  const resetSavedResumeModes = normalizeSavedContinuationModes();
-  invoke('open_targets')
-    .then((t) => {
-      state.openTargets = Array.isArray(t) ? t : [];
-      renderHead();
-    })
-    .catch(() => {});
-
-  if (!prefs.spaces.length) addSpace(info.cwd, { silent: true });
-  if (!space()) prefs.activeSpace = prefs.spaces[0].id;
-  if (!agent(prefs.agentId) || !agent(prefs.agentId).available) {
-    const first = state.agents.find((a) => a.available) || state.agents[0];
-    prefs.agentId = first ? first.id : null;
-  }
-
-  // Detection only reports installation/auth presence. It never returns a
-  // credential value to the webview. A failure leaves the app fully usable.
-  try {
-    state.backends = await invoke('detect_backends');
-    const recommended = agent(state.backends.recommended);
-    if (!prefs.onboarded && recommended && recommended.available) {
-      prefs.agentId = recommended.id;
-    }
-    // Hermes Agent is the default: a first run without it still lands on it, one click from installing it.
-    const hermes = agent('hermes');
-    if (!prefs.onboarded && hermes && !hermes.available) prefs.agentId = hermes.id;
-  } catch {
-    state.backends = null;
-  }
-  // Hardware facts are advisory only: they help explain when a local Ollama
-  // model may fit, but they never restrict Ollama Cloud models.
-  invoke('detect_system_profile')
-    .then((profile) => {
-      state.systemProfile = profile;
-      renderOnboarding();
-      renderOnboardingConfig();
-    })
-    .catch(() => { state.systemProfile = null; });
-
-  // Recreate every tab that was open at last shutdown as a parked session.
-  // Nothing has launched yet; the user resumes with one click.
-  for (const sn of IS_MAIN_WINDOW ? prefs.parked || [] : []) {
-    if (!space(sn.spaceId) || !agent(sn.agentId)) continue;
-    buildParked(sn);
-  }
-  // Persisted per-space active tab from the last run.
-  state.activeBySpace = { ...(prefs.activeBySpace || {}) };
-
-  $('startupRecovery').remove();
-  $('app').hidden = false;
-  dismissSplash();
-
-  applyTheme();
-  applyZoom();
-  measureAutoZoom();
-  // moving to another monitor, or changing its scale, re-measures
-  try {
-    let t = 0;
-    const again = () => {
-      clearTimeout(t);
-      t = window.setTimeout(measureAutoZoom, 500);
-    };
-    const w = T.window.getCurrentWindow();
-    w.onScaleChanged(again);
-    w.onMoved(again);
-  } catch {
-    /* no window events outside the app */
-  }
-  applyExplorerWidth();
-  // 5.14 opened the files panel for everyone once; put it back the way it was for those people, once
-  if (prefs.filesBeside) {
-    delete prefs.filesBeside;
-    prefs.explorerOpen = false;
-    prefs.explorerWidth = 440;
-  }
-  setExplorerOpen(prefs.explorerOpen, { quiet: true });
-  renderAll();
-  wire();
-  refreshGit();
-  setInterval(tick, 1000);
-  $('homeInput').focus();
-  if (resetSavedResumeModes) {
-    toast('Saved Continue/Resume modes were reset to Default. Pick one again only when you want to reopen the latest CLI conversation.');
-  }
-  if (IS_MAIN_WINDOW) showOnboarding();
-  emit('boot');
-}
+/* start-up (boot) lives in features/boot.ts */
+export { boot } from './features/boot';
+import { boot } from './features/boot';
 
 export function renderAll() {
   renderSpaces();
@@ -544,7 +282,7 @@ export function renderAll() {
 
 /* spaces (the rail of project folders) live in features/spaces.ts */
 export { __set_selectSpace, addSpace, chooseFolder, renderSpaces, selectSpace, sessionDot, spaceMenu } from './features/spaces';
-import { addSpace, chooseFolder, renderSpaces, selectSpace, spaceMenu } from './features/spaces';
+import { chooseFolder, renderSpaces, selectSpace, spaceMenu } from './features/spaces';
 
 /* session tabs live in features/tabs.ts */
 export { renameTab, renderComposerStatus, renderTabs, tabMenu, tabMenuExtras, tabMenuItems, updateTabMeta } from './features/tabs';
@@ -552,148 +290,23 @@ import { renameTab, renderTabs, tabMenu, updateTabMeta } from './features/tabs';
 
 /* the session lifecycle (create, launch, attach, stop, close, fit) lives in features/session-lifecycle.ts */
 export { __set_fitActive, attachPty, buildParked, cliBlocker, closedTabsMenu, closeSession, confirmFirstMessage, createSession, deliverPending, fitActive, fitSession, invalidateLaunch, launch, onIdle, prepareToSend, reopenClosed, restartSession, restoreSavedText, screenTail, selectSession, stopSession, tick, updateScrollButton } from './features/session-lifecycle';
-import { __set_fitActive, buildParked, closedTabsMenu, closeSession, deliverPending, fitActive, invalidateLaunch, launch, prepareToSend, restartSession, selectSession, stopSession, tick, updateScrollButton } from './features/session-lifecycle';
+import { __set_fitActive, closedTabsMenu, closeSession, fitActive, invalidateLaunch, launch, restartSession, selectSession, stopSession, updateScrollButton } from './features/session-lifecycle';
 
 /* the session view, home screen and header live in features/views.ts */
 export { __set_renderHome, __set_renderLiveUsage, renderHead, renderHome, renderLiveUsage, renderSessionAgentNotice, renderStatus, renderView } from './features/views';
 import { __set_renderHome, __set_renderLiveUsage, renderHead, renderHome, renderView } from './features/views';
 
-/* ------------------------------------------------------------- composer */
-
-export function renderContext() {
-  const s = active();
-  const box = $('composerContext');
-  const files = s && Array.isArray(s.context) ? s.context : [];
-  const images = attachmentsOf(s);
-  renderImageAttachControl(s);
-  if (!s || (!files.length && !images.length)) {
-    box.hidden = true;
-    box.innerHTML = '';
-    return;
-  }
-  box.hidden = false;
-  const filePills = files
-    .map(
-      (p, i) => `<span class="context-pill" title="${esc(p)}"><span>@${esc(p)}</span>
-      <button data-ctx="${i}" aria-label="Remove ${esc(p)}">${ICONS.close}</button></span>`
-    )
-    .join('');
-  box.innerHTML = filePills + attachmentPills(s);
-  box.querySelectorAll('[data-ctx]').forEach((b) =>
-    b.addEventListener('click', () => {
-      s.context.splice(Number(b.dataset.ctx), 1);
-      renderContext();
-    })
-  );
-  box.querySelectorAll('[data-image-ref]').forEach((b) =>
-    b.addEventListener('click', () => {
-      s.imageRefs.splice(Number(b.dataset.imageRef), 1);
-      renderContext();
-    })
-  );
-}
-
 /* attachments live in features/attachments.ts */
 export { addAttachments, addToChat, attachmentPills, attachmentPrompt, attachmentsOf, chooseImageReferences, pasteImages, relativeTo, renderImageAttachControl, wireFileDrop } from './features/attachments';
-import { addToChat, attachmentPills, attachmentPrompt, attachmentsOf, chooseImageReferences, pasteImages, relativeTo, renderImageAttachControl, wireFileDrop } from './features/attachments';
+import { addToChat, chooseImageReferences, pasteImages, relativeTo, wireFileDrop } from './features/attachments';
 
 /* sending text to a CLI lives in features/send.ts */
 export { pasteImagePaths, pushHistory, sendText, sleep } from './features/send';
-import { pasteImagePaths, pushHistory, sendText, sleep } from './features/send';
+import { sleep } from './features/send';
 
-/** Set by Ctrl+Enter or the Queue button: the next send waits its turn instead of going out now. */
-export let queueNext = false;
-
-export async function sendComposer() {
-  const el = $('ptyInput');
-  const s = active();
-  const wantQueue = queueNext;
-  queueNext = false;
-  if (!s) return;
-  const v = el.value;
-  const files = Array.isArray(s.context) ? s.context : [];
-  const images = attachmentsOf(s);
-  if (!v.trim() && !files.length && !images.length) return;
-  // A tab restored from last time: typing into it resumes the conversation and sends the
-  // message once the CLI is ready, instead of refusing with "not running".
-  if (s.status === 'parked' && v.trim() && !files.length && !images.length) {
-    pushHistory(v);
-    s.pendingPrompt = v.trim();
-    s.draft = '';
-    el.value = '';
-    autoGrow(el);
-    await launch(s);
-    deliverPending(s);
-    return;
-  }
-  if (s.status !== 'running') {
-    toast('This session is not running.', 'error', () => restartSession(s));
-    return;
-  }
-  // Only when you ask for it (Ctrl+Enter or the Queue button): the message waits its turn above the box.
-  // A plain Enter always sends now, the way the CLI's own prompt would take it.
-  if (wantQueue && v.trim() && !files.length && !images.length && typeof late.MessageQueue !== 'undefined' && late.MessageQueue.busy(s)) {
-    late.MessageQueue.add(s, v);
-    s.draft = '';
-    el.value = '';
-    autoGrow(el);
-    return;
-  }
-  const fileRefs = files.map((p) => `@${p}`).join(' ');
-  // Local paths in the form this CLI reads; ezCLI never uploads the files.
-  const media = attachmentPrompt(s, agent(s.agentId));
-  const ask = v.trim() || (images.length ? 'Look at the attached media.' : '');
-  const text = [fileRefs, ...media.lines, ask].filter(Boolean).join('\n').trim();
-  if (!(await prepareToSend(s))) return;
-  pushHistory(v);
-  // Clear first so a second Enter during the paste can't send twice.
-  s.context = [];
-  s.imageRefs = [];
-  s.draft = '';
-  el.value = '';
-  histPos = -1;
-  autoGrow(el);
-  renderContext();
-  await pasteImagePaths(s, media.pastes);
-  const outgoing = typeof late.WebSearch !== 'undefined' ? await late.WebSearch.augment(s, text) : text;
-  await sendText(s, outgoing, outgoing === text ? undefined : text);
-}
-
-/** Send one plain message the way the composer does (used by the message queue). */
-export async function sendPlain(s, text) {
-  if (!(await prepareToSend(s))) return false;
-  pushHistory(text);
-  const outgoing = typeof late.WebSearch !== 'undefined' ? await late.WebSearch.augment(s, text) : text;
-  return sendText(s, outgoing, outgoing === text ? undefined : text);
-}
-
-let histPos = -1;
-function walkHistory(el, dir) {
-  if (!prefs.history.length) return false;
-  const next = histPos + dir;
-  if (next < -1 || next >= prefs.history.length) return false;
-  histPos = next;
-  el.value = histPos === -1 ? '' : prefs.history[histPos];
-  autoGrow(el);
-  el.setSelectionRange(el.value.length, el.value.length);
-  return true;
-}
-
-function historyMenu(anchor) {
-  openMenu(anchor, {
-    title: 'Prompt history',
-    search: 'Search history',
-    empty: 'No prompts sent yet.',
-    items: prefs.history.map((h) => ({
-      label: h.replace(/\s+/g, ' ').slice(0, 120),
-      run: () => {
-        $('ptyInput').value = h;
-        autoGrow($('ptyInput'));
-        $('ptyInput').focus();
-      }
-    }))
-  });
-}
+/* the composer (message box: context pills, send, history) lives in features/composer.ts */
+export { __set_queueNext, __set_sendComposer, queueNext, renderContext, sendComposer, sendPlain } from './features/composer';
+import { __set_histPos, __set_queueNext, histPos, historyMenu, sendComposer, walkHistory } from './features/composer';
 
 /* --------------------------------------------------------------- open in */
 
@@ -720,11 +333,11 @@ export async function openIn(targetId, path) {
 
 /* zoom and fonts live in features/zoom.ts */
 export { applyZoom, interfaceZoom, measureAutoZoom, setFontSize, zoomBy } from './features/zoom';
-import { applyZoom, interfaceZoom, measureAutoZoom, setFontSize, zoomBy } from './features/zoom';
+import { interfaceZoom, setFontSize, zoomBy } from './features/zoom';
 
 /* onboarding, import sheet and dialogs live in features/onboarding.ts */
 export { backendFacts, confirmDialog, copy, finishOnboarding, ollamaRouteAdvice, openUrl, renderFreeInstalls, renderOnboarding, renderOnboardingConfig, showImportSheet, showOnboarding, systemProfileSummary } from './features/onboarding';
-import { confirmDialog, copy, finishOnboarding, openUrl, renderFreeInstalls, renderOnboarding, renderOnboardingConfig, showImportSheet, showOnboarding } from './features/onboarding';
+import { confirmDialog, copy, finishOnboarding, openUrl, renderFreeInstalls, renderOnboarding, showImportSheet } from './features/onboarding';
 
 /* ----------------------------------------------------------------- window */
 
@@ -815,7 +428,7 @@ export function autoGrow(el) {
 
 /* ------------------------------------------------------------------ wiring */
 
-function wire() {
+export function wire() {
   window.addEventListener('keydown', onShortcut, true);
   window.addEventListener(
     'keydown',
@@ -1153,13 +766,13 @@ function wire() {
   const pty = $('ptyInput');
   pty.addEventListener('input', () => {
     autoGrow(pty);
-    histPos = -1;
+    __set_histPos(-1);
     if (active()) active().draft = pty.value;
   });
   pty.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      queueNext = e.ctrlKey || e.metaKey;
+      __set_queueNext(e.ctrlKey || e.metaKey);
       sendComposer();
     } else if (e.key === 'ArrowUp' && (pty.value === '' || histPos > -1) && !pty.value.slice(0, pty.selectionStart).includes('\n')) {
       if (walkHistory(pty, 1)) e.preventDefault();
@@ -1267,19 +880,6 @@ boot();
 /** Lets a feature module wrap or replace `quitting` (ES imports are read-only). */
 export function __set_quitting(value) {
   quitting = value;
-  return value;
-}
-
-/** Lets a feature module wrap or replace `queueNext` (ES imports are read-only). */
-export function __set_queueNext(value) {
-  queueNext = value;
-  return value;
-}
-
-/** Lets a feature module wrap or replace `sendComposer` (ES imports are read-only). */
-export function __set_sendComposer(value) {
-  // @ts-expect-error A function declaration can be reassigned at run time; this is how a feature wraps a core function.
-  sendComposer = value;
   return value;
 }
 

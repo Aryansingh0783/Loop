@@ -4,7 +4,6 @@
  * numbered and bulleted lists indented differently. Now: three clear heading steps, one list indent, one
  * rhythm between blocks (paragraph, list, code, quote, table), and a 70-character-ish measure kept by the
  * existing column width. Code and tables keep their own styles; only spacing and sizes are set here. */
-:root:root:root[data-palette^='hermes'] .chat-col .cm-body { line-height: 1.65; }
 :root:root:root[data-palette^='hermes'] .chat-col .cm-body :is(h1, h2, h3, h4) {
   font-family: var(--h-sans); font-weight: 600; letter-spacing: -0.01em; color: var(--text); margin: var(--sp-5) 0 var(--sp-2);
 }

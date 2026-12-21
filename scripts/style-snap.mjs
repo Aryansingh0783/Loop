@@ -25,9 +25,10 @@ if (process.argv[2] === '--compare') {
   process.exit(bad ? 1 : 0);
 }
 
-const out = process.argv[2];
-if (!out) throw new Error('usage: node scripts/style-snap.mjs <out.json> [palette,...]');
-const PALETTES = (process.argv[3] || 'hermes,hermes-light,hermes-black').split(',');
+const EFFECT_MODE = process.argv[2] === '--effect';
+const out = EFFECT_MODE ? process.argv[3] : process.argv[2];
+if (!out) throw new Error('usage: node scripts/style-snap.mjs <out.json> [palette,...]   |   --effect <out.json> [palette,...]');
+const PALETTES = (process.argv[EFFECT_MODE ? 4 : 3] || 'hermes,hermes-light,hermes-black').split(',');
 const SIZES = [[1366, 768], [980, 700]];
 const LOCAL_MODEL = 'M:\\AI\\models\\Qwen3.8-27B-Uncensored-Q4_K_M.gguf';
 
@@ -66,6 +67,54 @@ const SNAP = (props) => {
   return res;
 };
 
+/** Runs in the page, EFFECT mode: for every style rule that matches some element, does deleting it change that element's
+ * computed style (or its ::before/::after)? Rules already known to matter (`skip`) are not tested again. Rules with
+ * state selectors (:hover, :focus...) or inside anything but a matching @media are not judged. Returns rule ids by
+ * position (sheet index, then rule path), so the bundle must be built unminified to line up with the source. */
+const EFFECT = ([props, skip]) => {
+  const skipSet = new Set(skip);
+  const STATEFUL = /:(hover|focus|focus-visible|focus-within|active|disabled|enabled|checked|indeterminate|invalid|valid|required|placeholder-shown|target|visited|link|read-only|read-write|fullscreen|autofill|user-invalid|defined|empty|first-child|last-child|only-child)\b|::(?!before|after)|:-webkit|:-moz/;
+  const matched = [], effective = [], judged = [];
+  const els = [...document.querySelectorAll('html, body, body *')].filter((e) => e.tagName !== 'SCRIPT' && e.tagName !== 'STYLE' && !e.closest('.xterm'));
+  const sig = (e) => {
+    const cs = getComputedStyle(e);
+    let s = props.map((p) => cs.getPropertyValue(p)).join('|');
+    for (const ps of ['::before', '::after']) { const pc = getComputedStyle(e, ps); if (pc.content && pc.content !== 'none' && pc.content !== 'normal') s += ps + props.map((p) => pc.getPropertyValue(p)).join('|'); }
+    return s;
+  };
+  // what every element looks like with the whole sheet in place; a rule is judged against this, with the rules already
+  // found to do nothing in this screen deleted, so two rules that say the same thing cannot both be judged redundant
+  const base = new Map(els.map((e) => [e, sig(e)]));
+  const gone = [];
+  const test = (rule, parent, idx, id) => {
+    const selectors = rule.selectorText.split(/,(?![^(]*\))/).map((x) => x.trim());
+    const bases = selectors.map((x) => x.replace(/::?(before|after)\s*$/, ''));
+    const hit = new Set();
+    for (const b of bases) { try { for (const e of document.querySelectorAll(b || '*')) hit.add(e); } catch { return; } }
+    if (!hit.size) return;
+    matched.push(id);
+    if (skipSet.has(id) || STATEFUL.test(rule.selectorText)) return;
+    judged.push(id);
+    const list = [...hit].slice(0, 400);
+    const text = rule.cssText;
+    parent.deleteRule(idx);
+    if (list.some((e) => sig(e) !== base.get(e))) { parent.insertRule(text, idx); effective.push(id); return; }
+    gone.push([parent, idx, text]);
+  };
+  const walk = (rules, owner, prefix, sheetIdx) => {
+    for (let i = rules.length - 1; i >= 0; i--) {
+      const r = rules[i];
+      const id = `${sheetIdx}:${prefix}${i}`;
+      if (r.type === 1) test(r, owner, i, id);
+      else if (r.type === 4 && matchMedia(r.conditionText || r.media.mediaText).matches) walk(r.cssRules, r, `${prefix}${i}.`, sheetIdx);
+    }
+  };
+  [...document.styleSheets].forEach((ss, si) => { try { walk(ss.cssRules, ss, '', si); } catch { /* cross-origin sheet */ } });
+  for (let k = gone.length - 1; k >= 0; k--) gone[k][0].insertRule(gone[k][2], gone[k][1]);
+  return { matched, effective, judged };
+};
+const effectAcc = { matched: new Set(), effective: new Set(), judged: new Set() };
+
 const srv = await serve();
 const url = `http://127.0.0.1:${srv.address().port}/`;
 const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
@@ -84,6 +133,11 @@ async function fresh(palette, w, h) {
 }
 const snap = async (page, name, tag) => {
   await page.waitForTimeout(450); // transitions and fades settle
+  if (EFFECT_MODE) {
+    const r = await page.evaluate(EFFECT, [PROPS, [...effectAcc.effective]]);
+    for (const k of Object.keys(effectAcc)) for (const id of r[k]) effectAcc[k].add(id);
+    return;
+  }
   result[`${tag} ${name}`] = await page.evaluate(SNAP, PROPS);
 };
 const click = async (page, sel) => { const e = await page.$(sel); if (e) { await e.click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(250); } };
@@ -147,6 +201,12 @@ for (const palette of PALETTES) {
 }
 await browser.close();
 srv.close();
+if (EFFECT_MODE) {
+  const dead = [...effectAcc.judged].filter((id) => !effectAcc.effective.has(id));
+  fs.writeFileSync(out, JSON.stringify({ matched: [...effectAcc.matched], effective: [...effectAcc.effective], judged: [...effectAcc.judged], noEffect: dead }));
+  console.log(`rules matched: ${effectAcc.matched.size}, judged: ${effectAcc.judged.size}, effective: ${effectAcc.effective.size}, no effect anywhere: ${dead.length}`);
+  process.exit(0);
+}
 fs.writeFileSync(out, JSON.stringify(result));
 const n = Object.values(result).reduce((a, s) => a + Object.keys(s).length, 0);
 console.log(`saved ${Object.keys(result).length} states, ${n} element styles to ${out}`);

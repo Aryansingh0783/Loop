@@ -98,7 +98,6 @@
   --h-shadow: var(--tk-shadow);
 }
 /* on pure black, edges carry the structure: a hairline round the sidebar, stage and composer */
-:root:root:root[data-palette='hermes-black'] .main { box-shadow: inset 1px 1px 0 var(--h-ink-10); }
 :root:root:root[data-palette='hermes-black'] :is(.composer-box, #ptyComposer) { box-shadow: inset 0 0 0 1px var(--h-ink-14) !important; }
 :root:root:root[data-palette='hermes-black'] :is(.composer-box, #ptyComposer):focus-within { box-shadow: inset 0 0 0 1px var(--h-brand-ink) !important; }
 :root:root:root[data-palette^='hermes'] {
@@ -241,10 +240,6 @@
   text-transform: none !important; color: var(--muted);
 }
 :root:root:root[data-palette^='hermes'] dialog.sheet::after { background: var(--h-floating); border-top-color: var(--h-ink-10); font-family: var(--h-sans); }
-:root:root:root[data-palette^='hermes'] #settingsSheet .settings-section { border-bottom-color: var(--h-ink-10); }
-:root:root:root[data-palette^='hermes'] #settingsSheet .settings-nav button:is(.on, .active, [aria-selected='true']) {
-  background: var(--h-ink-10); box-shadow: none;
-}
 
 :root:root:root[data-palette^='hermes'][data-layout] :is(.mcard, .mrow, .agent-card, .agent-tile, .theme-preset) { border-radius: var(--h-r-card) !important; }
 
@@ -304,7 +299,6 @@
   font-family: var(--h-sans); font-size: var(--fs-md); font-weight: 500; color: color-mix(in srgb, var(--h-base) 72%, transparent);
 }
 :root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-nav button:hover { background: var(--h-ink-5); color: var(--text); }
-:root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-nav button.on { background: var(--h-ink-10); color: var(--text); box-shadow: none; }
 /* the stage: one page in a centred 640px column */
 :root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-body {
   grid-column: 2; grid-row: 1 / 3; min-height: 0; max-height: none; overflow-y: auto; padding: var(--sp-6) var(--sp-5) var(--sp-6);
@@ -343,7 +337,6 @@
 :root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-card .stepper > span:first-child { margin-right: auto; }
 
 :root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-card .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-:root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-card :is(.segmented, .accent-seg, .theme-preset-grid) { width: auto; }
 /* toggle rows: the label on the left, a switch at the row end */
 :root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .toggle-row {
   display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 24px;
@@ -433,7 +426,6 @@
 :root:root:root[data-palette^='hermes'][data-layout] #ptyRight {
   position: absolute; top: 8px; right: 10px; background: transparent; max-width: 55%;
 }
-:root:root:root[data-palette^='hermes'][data-layout] #homeModel .pill-cap { display: none; }
 :root:root:root[data-palette^='hermes'][data-layout] #homeModel:hover { background: var(--h-ink-7); }
 :root:root:root[data-palette^='hermes'][data-layout] .send-btn {
   width: auto !important; min-width: 0; padding: 0 12px !important; height: 32px; background: transparent !important;
@@ -443,7 +435,6 @@
 :root:root:root[data-palette^='hermes'][data-layout] .send-btn::after { content: 'Send'; }
 :root:root:root[data-palette^='hermes'][data-layout] #homeSend::after { content: 'Start'; }
 :root:root:root[data-palette^='hermes'][data-layout] .send-btn:hover:not(:disabled) { background: var(--h-ink-7) !important; }
-:root:root:root[data-palette^='hermes'][data-layout] .send-key { display: none; }
 :root:root:root[data-palette^='hermes'][data-layout] #ptyComposer :is(.chip, .web-btn, .composer-mode, .composer-more) { background: transparent !important; color: var(--muted); }
 :root:root:root[data-palette^='hermes'][data-layout] .home .dash-hero #homeComposer::before { display: block !important; opacity: 1 !important; }
 :root:root:root[data-palette^='hermes'][data-layout] #ptyComposer #ptyMeta {
@@ -470,12 +461,6 @@
 :root:root:root[data-palette^='hermes'] #onboardingSheet > h2 { padding: var(--sp-5) var(--sp-5) var(--sp-1); }
 :root:root:root[data-palette^='hermes'] #onboardingSheet .onboarding-name { display: none; }
 /* Settings: the side panel paints its own background instead of a 264px gradient that drifted from the grid */
-:root:root:root[data-palette^='hermes'][data-layout] #settingsSheet[open] { background: var(--h-stage); }
-:root:root:root[data-palette^='hermes'][data-layout] #settingsSheet > h2,
-:root:root:root[data-palette^='hermes'][data-layout] #settingsSheet .settings-nav { background: var(--h-sidebar); }
 /* The home message box keeps one tool row at any width: the pickers shrink (their text ends in "…") and Start stays put. */
 :root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .composer-row.runconfig { flex-wrap: nowrap; min-width: 0; }
 :root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .pill-group { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
-:root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .pill-group > .pill-pick { flex: 0 1 auto; min-width: 0; }
-:root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .pill-pick .pill-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root:root:root[data-palette^='hermes'][data-layout] .home #homeComposer .composer-tools { flex: none; margin-left: auto; }

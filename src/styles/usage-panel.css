@@ -3,7 +3,6 @@
  * Header, left to right: status dot, title, PC control / connectors chips, then the spacer, the Chat / Terminal
  * switch, the context pill and the session's actions. Only `order` moves things, so the markup and every script that
  * finds these buttons by id are untouched. */
-.session-head > .agent-status { order: 0; }
 .session-head > .head-crumb { order: 1; }
 .session-head > .head-title { order: 2; }
 .session-head > .head-chip,
@@ -56,9 +55,7 @@ html[data-layout='calm'] .session-head > :is(.head-view, .head-context, .head-mo
 .usage-panel .pop-title span { color: var(--muted); font-size: 12px; }
 .usage-panel .pop-title .pop-plan { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); }
 .usage-panel h4 { margin: 18px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
-.usage-panel .meter-label { color: var(--text); }
 .usage-panel .meter-sub, .usage-panel .meter-pct, .usage-panel .meter-note, .usage-panel .pop-stats dt { color: var(--muted); }
-.usage-panel .pop-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 10px 14px; margin: 0 0 8px; }
 .usage-panel .pop-stats dd { margin: 2px 0 0; font-weight: 500; font-variant-numeric: tabular-nums; }
 .usage-panel .pop-link {
   display: block; width: 100%; margin-top: 10px; padding: 10px 0 4px; border: 0; border-top: 1px solid var(--line, var(--border));

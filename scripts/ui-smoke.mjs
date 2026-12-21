@@ -13,7 +13,7 @@ import { chromium } from 'playwright';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // The built window (npm run build), exactly what Tauri embeds.
-const root = path.join(__dirname, '..', 'dist');
+const root = process.env.DIST ? path.resolve(process.env.DIST) : path.join(__dirname, '..', 'dist');
 if (!fs.existsSync(path.join(root, 'index.html'))) {
   console.error('dist/ is missing. Run `npm run build` first.');
   process.exit(1);

@@ -40,11 +40,13 @@
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); }
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-btn:hover { background: var(--h-ink-7); color: var(--text); }
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-btn:is(.on, .active, [aria-pressed='true']) { background: var(--h-ink-10); color: var(--text); }
+:root:root:root[data-palette^='hermes'] .rail-icons .rail-foot { height: 32px; min-height: 32px; }
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-foot :is(svg, .rail-label) { font-size: 13px; width: 16px; height: 16px; }
 :root:root:root[data-palette^='hermes'] .rail-icons .rail-foot .rail-label { width: auto; height: auto; }
 
 /* short windows: tighter rows so the small links at the foot are not pushed under the status bar */
 @media (max-height: 780px) {
+  :root:root:root[data-palette^='hermes'] .rail { padding-top: 16px; }
   :root:root:root[data-palette^='hermes'] .rail-icons .rail-btn { height: 36px; min-height: 36px; }
   :root:root:root[data-palette^='hermes'] .rail-icons .rail-foot { height: 28px; min-height: 28px; }
 }
@@ -60,6 +62,9 @@
 }
 :root:root:root[data-palette^='hermes'] .rail-new:hover { background: color-mix(in srgb, var(--h-base) 8%, var(--h-slab)); }
 :root:root:root[data-palette^='hermes'] .rail-search-btn { border-radius: var(--h-r-control); height: 34px; color: var(--muted) !important; }
+:root:root:root[data-palette^='hermes'] .rail-search-in {
+  border-radius: var(--h-r-control); background: var(--h-ink-4); border: 1px solid var(--h-ink-14); color: var(--text);
+}
 
 /* projects and sessions: rows, not boxes */
 :root:root:root[data-palette^='hermes'] .rail-panel :is(.space, .rail-session, .rail-add) {
@@ -90,6 +95,7 @@
 
 /* ---- proportions: one column, 300 wide (264 in medium windows) */
 :root:root:root[data-palette^='hermes'][data-layout] { --rail-w: 300px; }
+:root:root:root[data-palette^='hermes'][data-layout] .rail { width: var(--rail-w); }
 :root:root:root[data-palette^='hermes'][data-layout] .rail-new svg {
   width: 18px; height: 18px; padding: 0; border-radius: 0; background: transparent; color: var(--text); stroke-width: 1.8;
 }

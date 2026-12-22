@@ -4,7 +4,8 @@
  * switch, the context pill and the session's actions. Only `order` moves things, so the markup and every script that
  * finds these buttons by id are untouched. */
 .session-head > .head-crumb { order: 1; }
-.session-head > .head-title { order: 2; }
+.session-head > .head-title,
+.session-head > .head-changes { order: 2; }
 .session-head > .head-chip,
 .session-head > .head-branch { order: 3; }
 .session-head > .grow { order: 4; }
@@ -67,4 +68,4 @@ html[data-layout='calm'] .session-head > :is(.head-view, .head-context, .head-mo
 .workspace:has(#headContext:not([hidden])) #ptyUsage { display: none !important; }
 
 /* the context ring in the message box is text: calm.css dims message-box extras until hover, which left "estimated" under 3:1 */
-html[data-layout='calm'] #ptyComposer .composer-row > .usage-ring { opacity: 1 !important; }
+html[data-layout='calm'] #ptyComposer .usage-ring { opacity: 1 !important; }

@@ -17,12 +17,22 @@
           var acc = { sky: ['#5cc8ff', '#0b6fb0'], violet: ['#b69cff', '#6a3fd0'], amber: ['#ffc04d', '#9a6200'], rose: ['#ff7aa2', '#b8325c'], mint: ['#4fe3c1', '#0f7f68'] }[s.accent];
           if (acc) document.documentElement.style.setProperty('--brand', acc[t === 'light' ? 1 : 0]);
           // The loading screen takes the saved look's own colours, so it never flashes the wrong ones.
-          // The app swaps any other saved palette for the dark Hermes look at startup (app.ts), so so does this.
-          var look = { hermes: ['#0a0a25', '#f2f2f2'], 'hermes-black': ['#000000', '#e6e6e6'], 'hermes-light': ['#ffffff', '#12122a'] }[s.palette] || ['#0a0a25', '#f2f2f2'];
-          if (!s.hermesLook) look = ['#0a0a25', '#f2f2f2'];
+          // This is the app's own rule (loadPrefs in features/prefs.ts, effectivePalette in features/terminal.ts): a window
+          // without a saved look starts in dark Hermes; a light theme always means the light palette, a dark one never does.
+          var looks = { hermes: ['#0a0a25', '#f2f2f2'], 'hermes-black': ['#000000', '#e6e6e6'], 'hermes-light': ['#ffffff', '#12122a'] };
+          var saved = s.hermesLook && looks[s.palette] ? s.palette : '';
+          var light = saved && s.theme && t === 'light';
+          var look = looks[light ? 'hermes-light' : saved === 'hermes-black' ? 'hermes-black' : 'hermes'];
           document.documentElement.style.setProperty('--splash-bg', look[0]);
           document.documentElement.style.setProperty('--splash-ink', look[1]);
         } catch (e) {}
+        // The moment the loading screen is first drawn, so core/splash.ts counts its minimum time from then.
+        (function drawn() {
+          requestAnimationFrame(function () {
+            if (!document.getElementById('splash')) return drawn();
+            requestAnimationFrame(function () { window.__splashShownAt = performance.now(); });
+          });
+        })();
         // If the app never mounts, step aside after 9 s so the "couldn't load" screen (10 s) can show.
         // Outside the try above: a storage error must not leave the loading screen covering it.
         setTimeout(function () { var el = document.getElementById('splash'); if (el) el.remove(); }, 9000);

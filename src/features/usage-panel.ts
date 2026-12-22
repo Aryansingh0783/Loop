@@ -8,17 +8,10 @@
 import { $, active, hooks, openInMenu, openMenu, prefs, savePrefs, state } from '../app';
 import { everyWhileVisible } from '../core/timers';
 import { explorerTabs, renderExplorer, setExplorerOpen } from './explorer';
-import { readUsage, showAllAgents, usageHtml } from './meters';
+import { isStaleUsage, readUsage, showAllAgents, usageHtml } from './meters';
 
 const R = 7;
 const C = 2 * Math.PI * R;
-
-/** A reading the CLI stopped refreshing (its file went missing, the call keeps failing) is not shown as current. */
-const STALE_MS = 2 * 60 * 1000;
-const isStale = (s: object) => {
-  const at = (s as { liveUsageOkAt?: number }).liveUsageOkAt;
-  return Boolean(at) && Date.now() - (at as number) > STALE_MS;
-};
 
 let pill: HTMLButtonElement;
 let tab: HTMLButtonElement;
@@ -31,16 +24,24 @@ function openUsage() {
   else renderExplorer();
 }
 
+let panel: Element | null = null;
+let panelHtml = '';
+
 function drawPanel() {
   const box = $('explorerContent');
   const s = active();
   if (!box) return;
-  if (!s || s.status !== 'running') {
-    box.innerHTML = '<div class="explorer-empty"><b>No running session</b>Start a chat and its context window and plan limits appear here.</div>';
-    return;
-  }
-  const old = isStale(s) ? '<p class="meter-note">The last reading is more than two minutes old, so these numbers may be out of date.</p>' : '';
-  box.innerHTML = `<div class="usage-panel">${old}${usageHtml(s)}</div>`;
+  const html =
+    !s || s.status !== 'running'
+      ? '<div class="explorer-empty"><b>No running session</b>Start a chat and its context window and plan limits appear here.</div>'
+      : `<div class="usage-panel">${usageHtml(s)}</div>`;
+  // This runs on a timer: rewriting the same markup would drop the keyboard focus and any selected text.
+  if (html === panelHtml && panel && box.firstElementChild === panel) return;
+  const hadFocus = Boolean(document.activeElement?.closest('#explorerContent .usage-panel [data-all]'));
+  box.innerHTML = html;
+  panel = box.firstElementChild;
+  panelHtml = html;
+  if (hadFocus) (box.querySelector('[data-all]') as HTMLElement | null)?.focus({ preventScroll: true });
 }
 
 /** Redraw the panel in place without losing its scroll position. */
@@ -58,7 +59,7 @@ let drawn = '';
 function drawPill() {
   if (!pill) return;
   const s = active();
-  const d = s && s.status === 'running' && !isStale(s) ? readUsage(s) : null;
+  const d = s && s.status === 'running' && !isStaleUsage(s) ? readUsage(s) : null;
   const pct = d && d.real && d.ctxPct != null ? Math.round(d.ctxPct) : null;
   if (pill.hidden !== (pct == null)) pill.hidden = pct == null;
   if (pct == null) return;
@@ -162,6 +163,8 @@ hooks.boot.push(() => {
   $('explorerContent').addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('.usage-panel [data-all]')) showAllAgents();
   });
+  // boot drew the explorer before this tab existed: draw it again so a saved Usage tab is selected
+  if (prefs.explorerTab === 'usage') renderExplorer();
   refresh();
 });
 hooks.view.push(refresh);

@@ -381,6 +381,64 @@ if (direct) (async () => {
     if (head.pillText !== '61% context' || !head.fits || !head.tabOn || head.bars < 2 || !head.items.includes('Restart') || !head.items.includes('Stop')) problems.push(`session header: ${JSON.stringify(head)}`);
     await page.close();
   }
+
+  // a tall window (the sizes above are all short), restored with the Usage tab open
+  {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+    page.on('pageerror', (e) => problems.push(`pageerror (tall window): ${e.message}`));
+    await page.addInitScript(mockScript(agents));
+    await page.addInitScript(() => localStorage.setItem('ezcli.v2', JSON.stringify({ palette: 'hermes', theme: 'dark', hermesLook: true, onboarded: true, explorerOpen: true, explorerTab: 'usage' })));
+    await page.goto(url);
+    await page.waitForTimeout(1200);
+    const tall = await page.evaluate(async (m) => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const st = window.ezcli.state;
+      const byId = (id) => document.getElementById(id);
+      const r = { tabRestored: byId('usageTab').classList.contains('active'), footLink: byId('feedbackBtn').getBoundingClientRect().height };
+      await window.ezcli.createSession('gguf', { modelId: m });
+      await wait(900);
+      const s = st.sessions.find((x) => x.id === st.activeId);
+      r.ringBesideModel = byId('ptyUsage').parentElement.id;
+      s.liveUsage = { model: 'm', contextTokens: 80600, contextWindow: 131072, inputTokens: 1, outputTokens: 1, cachedTokens: 0, turns: 1, limits: [] };
+      s.liveUsageOkAt = Date.now();
+      await wait(3300);
+      const link = document.querySelector('.usage-panel [data-all]');
+      link.focus();
+      await wait(3300);
+      r.focusKept = document.activeElement === link;
+      const chip = byId('headChanges');
+      chip.textContent = '3 files';
+      chip.hidden = false;
+      r.chipAfterTitle = chip.getBoundingClientRect().left >= byId('headTitle').getBoundingClientRect().right - 1;
+      // five minutes without a fresh reading: no percentage is shown as current
+      s.liveUsageOkAt = Date.now() - 5 * 60000;
+      await wait(5300);
+      r.stalePill = !byId('headContext').hidden;
+      r.staleRing = byId('ptyUsage').textContent;
+      r.staleNote = /out of date/.test(document.querySelector('.usage-panel').textContent);
+      return r;
+    }, WIN_MODEL);
+    if (process.env.SMOKE_DEBUG) console.log('tall', JSON.stringify(tall));
+    if (!tall.tabRestored || tall.footLink !== 32 || tall.ringBesideModel !== 'ptyRight' || !tall.focusKept || !tall.chipAfterTitle || tall.stalePill || tall.staleRing !== 'usage' || !tall.staleNote) problems.push(`tall window: ${JSON.stringify(tall)}`);
+    await page.close();
+  }
+
+  // the loading screen takes the colours the app is about to open in, and stays for its minimum time
+  for (const [saved, system] of [[{ palette: 'hermes', theme: 'light', hermesLook: true }, 'dark'], [{ palette: 'hermes-light', theme: 'dark', hermesLook: true }, 'dark'], [{ palette: 'hermes-black', theme: 'system', hermesLook: true }, 'light'], [{ palette: 'hermes-black', theme: 'dark', hermesLook: true }, 'light'], [{}, 'light']]) {
+    const page = await browser.newPage({ colorScheme: system });
+    await page.addInitScript(mockScript(agents));
+    await page.addInitScript((s) => {
+      localStorage.setItem('ezcli.v2', JSON.stringify(s));
+      new MutationObserver((_, o) => { if (document.querySelector('#splash.done')) { window.__splashDoneAt = performance.now(); o.disconnect(); } }).observe(document, { subtree: true, childList: true, attributes: true });
+    }, saved);
+    await page.goto(url);
+    await page.waitForFunction(() => window.__splashDoneAt, null, { timeout: 8000 }).catch(() => {});
+    const r = await page.evaluate(() => ({ splash: document.documentElement.style.getPropertyValue('--splash-bg'), palette: document.documentElement.dataset.palette, shownMs: Math.round(window.__splashDoneAt - (window.__splashShownAt ?? window.__splashDoneAt)) }));
+    const want = { hermes: '#0a0a25', 'hermes-black': '#000000', 'hermes-light': '#ffffff' }[r.palette];
+    if (process.env.SMOKE_DEBUG) console.log('splash', JSON.stringify(saved), JSON.stringify(r));
+    if (r.splash !== want || !(r.shownMs >= 290)) problems.push(`loading screen for ${JSON.stringify(saved)}: ${JSON.stringify(r)}`);
+    await page.close();
+  }
   await browser.close();
   srv.close();
   if (problems.length) {

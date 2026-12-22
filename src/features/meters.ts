@@ -45,6 +45,10 @@ const Meters = (() => {
     </div>`;
   };
 
+  /** A reading the CLI stopped refreshing (its file went missing, the call keeps failing) is not shown as current. */
+  const STALE_MS = 2 * 60 * 1000;
+  const isStale = (s) => Boolean(s.liveUsageOkAt) && Date.now() - s.liveUsageOkAt > STALE_MS;
+
   /** What we know about a session right now: real numbers, or a labelled estimate. */
   function read(s) {
     const a: Partial<Agent> = agent(s.agentId) || {};
@@ -102,9 +106,12 @@ const Meters = (() => {
     }
     const d = read(s);
     btn.hidden = false;
-    const word = d.real ? (d.ctxPct == null ? 'usage' : `${Math.round(d.ctxPct)}% context`) : 'estimated';
-    btn.innerHTML = `${ring(d.ctxPct, !d.real)}<span>${word}</span>`;
-    btn.title = d.real ? (d.ctxPct == null ? 'Usage' : `Context ${Math.round(d.ctxPct)}% used`) : 'Usage (estimated)';
+    // an out-of-date percentage is not shown as if it were current; the popover still has it, with a note
+    const old = d.real && isStale(s);
+    const pct = old ? null : d.ctxPct;
+    const word = d.real ? (pct == null ? 'usage' : `${Math.round(pct)}% context`) : 'estimated';
+    btn.innerHTML = `${ring(pct, !d.real)}<span>${word}</span>`;
+    btn.title = d.real ? (old ? 'Usage (last reading is out of date)' : pct == null ? 'Usage' : `Context ${Math.round(pct)}% used`) : 'Usage (estimated)';
     btn.setAttribute('aria-label', btn.title);
     if (pop) drawPopover();
   }
@@ -127,6 +134,7 @@ const Meters = (() => {
     const d = read(s);
     const parts = [];
     parts.push(`<div class="pop-title"><b>${esc(d.agent)}</b>${d.model ? `<span>${esc(d.model)}</span>` : ''}${d.plan ? `<span class="pop-plan">${esc(d.plan)}</span>` : ''}</div>`);
+    if (d.real && isStale(s)) parts.push('<p class="meter-note">The last reading is more than two minutes old, so these numbers may be out of date.</p>');
     if (d.real && d.ctxPct != null) parts.push(`<h4>Context window</h4>${bar(d.ctxPct, 'Used in this conversation', `${fmtTok(d.ctx)} of ${fmtTok(d.window)} tokens`)}`);
     else if (d.real && d.ctx) parts.push(`<h4>Context window</h4><p class="meter-note">${fmtTok(d.ctx)} tokens in this conversation.</p>`);
     else parts.push(`<h4>Context window</h4><p class="meter-note">${esc(d.agent)} keeps no readable usage, so this is an estimate: about ${fmtTok(d.ctx)} tokens so far, from the text on screen.</p>`);
@@ -239,10 +247,11 @@ const Meters = (() => {
     host.scrollIntoView({ block: 'start' });
   }
 
-  return { mountButton, renderButton, remember, openAll, closePopover, usageHtml, read, openAllAgents: openAll };
+  return { mountButton, renderButton, remember, openAll, closePopover, usageHtml, isStale, read, openAllAgents: openAll };
 })();
 
 export const usageHtml = Meters.usageHtml;
+export const isStaleUsage = Meters.isStale;
 export const readUsage = Meters.read;
 export const showAllAgents = Meters.openAll;
 

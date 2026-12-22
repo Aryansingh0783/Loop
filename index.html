@@ -29,7 +29,11 @@
         // The moment the loading screen is first drawn, so core/splash.ts counts its minimum time from then.
         (function drawn() {
           requestAnimationFrame(function () {
-            if (!document.getElementById('splash')) return drawn();
+            if (!document.getElementById('splash')) {
+              // Not parsed yet: look again next frame. Already gone (a hidden window gets no frames while it starts): stop.
+              if (document.readyState === 'loading') drawn();
+              return;
+            }
             requestAnimationFrame(function () { window.__splashShownAt = performance.now(); });
           });
         })();

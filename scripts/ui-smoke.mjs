@@ -439,6 +439,32 @@ if (direct) (async () => {
     if (r.splash !== want || !(r.shownMs >= 290)) problems.push(`loading screen for ${JSON.stringify(saved)}: ${JSON.stringify(r)}`);
     await page.close();
   }
+
+  // a window that is hidden while it starts gets no frames until the loading screen has gone: nothing may keep asking for them after
+  {
+    const page = await browser.newPage();
+    await page.addInitScript(mockScript(agents));
+    await page.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      let held = [];
+      window.__asked = 0;
+      window.requestAnimationFrame = (f) => { window.__asked++; return held ? held.push(f) : raf(f); };
+      window.__showWindow = () => { const q = held; held = null; q.forEach((f) => raf(f)); };
+    });
+    await page.goto(url);
+    await page.waitForFunction(() => !document.getElementById('splash'), null, { polling: 50, timeout: 12000 });
+    const asked = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      window.__showWindow();
+      await wait(1000);
+      window.__asked = 0;
+      await wait(1000);
+      return window.__asked;
+    });
+    if (process.env.SMOKE_DEBUG) console.log('frames asked for in an idle second after a hidden start', asked);
+    if (asked > 10) problems.push(`after a hidden start the idle page asked for ${asked} frames in a second`);
+    await page.close();
+  }
   await browser.close();
   srv.close();
   if (problems.length) {

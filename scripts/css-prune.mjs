@@ -55,24 +55,28 @@ for (const f of files) {
 const snapSrc = fs.readFileSync(path.join(root, 'scripts/style-snap.mjs'), 'utf8');
 const READ = new Set([...snapSrc.slice(snapSrc.indexOf('const PROPS'), snapSrc.indexOf('/** Runs in the page: {')).matchAll(/'([a-z-]+)'/g)].map((m) => m[1]));
 for (const s of ['margin', 'padding', 'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-color', 'border-width', 'border-style', 'border-radius', 'background', 'font', 'flex', 'flex-flow', 'inset', 'overflow', 'transition', 'text-decoration', 'outline']) READ.add(s);
-const ids = effect.noEffect.map((x) => x.replace(/^\d+:/, ''));
+const norm = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/["'\s]/g, '').replace(/(^|[^:]):(before|after)\b/g, '$1::$2').toLowerCase();
 const picked = [];
-for (const id of ids) {
+for (const full of effect.noEffect) {
+  const id = full.replace(/^\d+:/, '');
   const hit = byId.get(id);
   if (!hit) { console.log(`no source rule for ${id}`); process.exit(2); }
+  const seen = effect.selectors[full];
+  if (norm(seen) !== norm(hit.node.selector)) { console.log(`rule ${id} does not line up:\n  sheet:  ${seen}\n  source: ${hit.f}: ${hit.node.selector}`); process.exit(2); }
   if (only && hit.f !== only) continue;
   // A rule whose only job is to beat another one in a state we cannot drive (hover, a rarely shown element) shows no
   // effect here, so rules that win by !important, or that set custom properties, are never judged by this run.
   // Nor are rules that set a property the run does not read (cursor-like details, scroll behaviour, z-order tricks).
   let guarded = false;
-  hit.node.walkDecls((d) => { if (d.important || d.prop.startsWith('--') || !READ.has(d.prop)) guarded = true; });
+  // transitions are switched off while judging, so their rules are never judged either
+  hit.node.walkDecls((d) => { if (d.important || d.prop.startsWith('--') || d.prop.startsWith('transition') || !READ.has(d.prop)) guarded = true; });
   if (guarded) continue;
   picked.push({ id, ...hit });
 }
 const slice = picked.slice(offset, offset + limit);
 const perFile = {};
 for (const p of slice) perFile[p.f] = (perFile[p.f] || 0) + 1;
-console.log(`${ids.length} rules with no effect; ${slice.length} selected:`, perFile);
+console.log(`${effect.noEffect.length} rules with no effect; ${slice.length} selected:`, perFile);
 if (!write) { for (const p of slice.slice(0, 15)) console.log('  ', p.f, p.node.selector.replace(/\s+/g, ' ').slice(0, 100)); process.exit(0); }
 const touched = new Set();
 for (const p of slice) { const parent = p.node.parent; p.node.remove(); touched.add(p.f); if (parent && parent.type === 'atrule' && !parent.nodes.length) parent.remove(); }

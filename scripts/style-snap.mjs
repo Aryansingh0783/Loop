@@ -29,7 +29,11 @@ const EFFECT_MODE = process.argv[2] === '--effect';
 const out = EFFECT_MODE ? process.argv[3] : process.argv[2];
 if (!out) throw new Error('usage: node scripts/style-snap.mjs <out.json> [palette,...]   |   --effect <out.json> [palette,...]');
 const PALETTES = (process.argv[EFFECT_MODE ? 4 : 3] || 'hermes,hermes-light,hermes-black').split(',');
-const SIZES = [[1366, 768], [980, 700]];
+// Both sides of every @media breakpoint in src/styles (widths 520, 560, 700, 760, 900, 1024, 1180; heights 560, 780, 800),
+// down to what a small window zoomed in gives. A rule that only matters at a size left out here looks useless.
+// SIZES=1280x820,... runs a subset, so several runs can go side by side.
+const SIZES = (process.env.SIZES || '1920x1080,1366x768,1280x820,1100x900,980x700,800x600,760x480,730x850,640x900,540x650,480x400')
+  .split(',').map((s) => s.split('x').map(Number));
 const LOCAL_MODEL = 'M:\\AI\\models\\Qwen3.8-27B-Uncensored-Q4_K_M.gguf';
 
 const PROPS = ['display', 'position', 'top', 'right', 'bottom', 'left', 'z-index', 'float', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height',
@@ -74,7 +78,10 @@ const SNAP = (props) => {
 const EFFECT = ([props, skip]) => {
   const skipSet = new Set(skip);
   const STATEFUL = /:(hover|focus|focus-visible|focus-within|active|disabled|enabled|checked|indeterminate|invalid|valid|required|placeholder-shown|target|visited|link|read-only|read-write|fullscreen|autofill|user-invalid|defined|empty|first-child|last-child|only-child)\b|::(?!before|after)|:-webkit|:-moz/;
-  const matched = [], effective = [], judged = [];
+  const matched = [], effective = [], judged = [], selectorsOf = {};
+  // a running transition would report the value from before the rule was deleted, so none may run while judging
+  const still = document.head.appendChild(document.createElement('style'));
+  still.textContent = '*, *::before, *::after { transition: none !important; }';
   const els = [...document.querySelectorAll('html, body, body *')].filter((e) => e.tagName !== 'SCRIPT' && e.tagName !== 'STYLE' && !e.closest('.xterm'));
   const sig = (e) => {
     const cs = getComputedStyle(e);
@@ -93,9 +100,10 @@ const EFFECT = ([props, skip]) => {
     for (const b of bases) { try { for (const e of document.querySelectorAll(b || '*')) hit.add(e); } catch { return; } }
     if (!hit.size) return;
     matched.push(id);
+    selectorsOf[id] = rule.selectorText;
     if (skipSet.has(id) || STATEFUL.test(rule.selectorText)) return;
     judged.push(id);
-    const list = [...hit].slice(0, 400);
+    const list = [...hit];
     const text = rule.cssText;
     parent.deleteRule(idx);
     if (list.some((e) => sig(e) !== base.get(e))) { parent.insertRule(text, idx); effective.push(id); return; }
@@ -109,10 +117,13 @@ const EFFECT = ([props, skip]) => {
       else if (r.type === 4 && matchMedia(r.conditionText || r.media.mediaText).matches) walk(r.cssRules, r, `${prefix}${i}.`, sheetIdx);
     }
   };
-  [...document.styleSheets].forEach((ss, si) => { try { walk(ss.cssRules, ss, '', si); } catch { /* cross-origin sheet */ } });
+  // only the app's own bundled sheet: ids from any other sheet would point at the wrong source rule
+  [...document.styleSheets].forEach((ss, si) => { if (!/\/assets\//.test(ss.href || '')) return; walk(ss.cssRules, ss, '', si); });
   for (let k = gone.length - 1; k >= 0; k--) gone[k][0].insertRule(gone[k][2], gone[k][1]);
-  return { matched, effective, judged };
+  still.remove();
+  return { matched, effective, judged, selectorsOf };
 };
+const selectorsSeen = {};
 const effectAcc = { matched: new Set(), effective: new Set(), judged: new Set() };
 
 const srv = await serve();
@@ -136,6 +147,7 @@ const snap = async (page, name, tag) => {
   if (EFFECT_MODE) {
     const r = await page.evaluate(EFFECT, [PROPS, [...effectAcc.effective]]);
     for (const k of Object.keys(effectAcc)) for (const id of r[k]) effectAcc[k].add(id);
+    Object.assign(selectorsSeen, r.selectorsOf);
     return;
   }
   result[`${tag} ${name}`] = await page.evaluate(SNAP, PROPS);
@@ -144,7 +156,7 @@ const click = async (page, sel) => { const e = await page.$(sel); if (e) { await
 
 for (const palette of PALETTES) {
   for (const [w, h] of SIZES) {
-    const tag = `${palette}@${w}`;
+    const tag = `${palette}@${w}x${h}`;
     // the empty app and each dialog, page and tab
     let page = await fresh(palette, w, h);
     await snap(page, 'home', tag);
@@ -194,7 +206,7 @@ for (const palette of PALETTES) {
     await click(page, '#headView [data-v="terminal"]'); await snap(page, 'terminal', tag);
     await click(page, '#headView [data-v="chat"]');
     await click(page, '#headTitle'); await snap(page, 'chat-title-edit', tag); await page.keyboard.press('Escape');
-    await page.hover('.rail-session'); await snap(page, 'rail-hover', tag);
+    await page.hover('.rail-session', { timeout: 1500 }).catch(() => {}); await snap(page, 'rail-hover', tag);
     await click(page, '#palette, #openPalette'); await page.keyboard.press('Control+k'); await snap(page, 'palette', tag); await page.keyboard.press('Escape');
     await page.close();
   }
@@ -203,7 +215,7 @@ await browser.close();
 srv.close();
 if (EFFECT_MODE) {
   const dead = [...effectAcc.judged].filter((id) => !effectAcc.effective.has(id));
-  fs.writeFileSync(out, JSON.stringify({ matched: [...effectAcc.matched], effective: [...effectAcc.effective], judged: [...effectAcc.judged], noEffect: dead }));
+  fs.writeFileSync(out, JSON.stringify({ matched: [...effectAcc.matched], effective: [...effectAcc.effective], judged: [...effectAcc.judged], noEffect: dead, selectors: selectorsSeen }));
   console.log(`rules matched: ${effectAcc.matched.size}, judged: ${effectAcc.judged.size}, effective: ${effectAcc.effective.size}, no effect anywhere: ${dead.length}`);
   process.exit(0);
 }

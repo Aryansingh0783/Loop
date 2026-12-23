@@ -35,10 +35,11 @@ import './features/desktop';
 import './features/connectors';
 import './features/plus';
 import './features/tools';
-import './features/usage-panel';
 import './features/find';
 import './features/calm';
 import './features/meters';
+// after calm and meters: it imports meters, whose boot step needs the composer group calm builds
+import './features/usage-panel';
 import './features/interact';
 import './features/review';
 import './features/termfix';

@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { agents, mockScript, serve } from './ui-smoke.mjs';
+import { extraStates } from './style-states.mjs';
 
 if (process.argv[2] === '--compare') {
   const a = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
@@ -131,11 +132,12 @@ const url = `http://127.0.0.1:${srv.address().port}/`;
 const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
 const result = {};
 
-async function fresh(palette, w, h) {
+async function fresh(palette, w, h, init) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   await page.addInitScript(mockScript(agents));
   await page.addInitScript(([p, dark]) => { try { localStorage.setItem('ezcli.v2', JSON.stringify({ palette: p, theme: dark ? 'dark' : 'light', hermesLook: true })); } catch { /* no storage */ } }, [palette, palette !== 'hermes-light']);
   await page.addInitScript(() => { const t = setInterval(() => { const i = window.__TAURI_INTERNALS__; if (!i || i.__ls) return; i.__ls = 1; const o = i.invoke; i.invoke = (n, a, x) => n === 'live_stats' ? Promise.resolve({ cpuPct: 41.2, ramUsedMib: 11468, ramTotalMib: 32768, gpuPct: 76, vramUsedMib: 8200, vramTotalMib: 12288 }) : o(n, a, x); clearInterval(t); }, 5); });
+  if (init) await page.addInitScript(init);
   await page.goto(url);
   await page.waitForTimeout(700);
   for (const t of ['text=/explore on my own/', 'text=/^Not now$/']) { const e = await page.$(t); if (e) await e.click({ timeout: 1500 }).catch(() => {}); }
@@ -144,6 +146,7 @@ async function fresh(palette, w, h) {
 }
 const snap = async (page, name, tag) => {
   await page.waitForTimeout(450); // transitions and fades settle
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${tag} ${name}.png` }); // to check a state really showed
   if (EFFECT_MODE) {
     const r = await page.evaluate(EFFECT, [PROPS, [...effectAcc.effective]]);
     for (const k of Object.keys(effectAcc)) for (const id of r[k]) effectAcc[k].add(id);
@@ -209,6 +212,7 @@ for (const palette of PALETTES) {
     await page.hover('.rail-session', { timeout: 1500 }).catch(() => {}); await snap(page, 'rail-hover', tag);
     await click(page, '#palette, #openPalette'); await page.keyboard.press('Control+k'); await snap(page, 'palette', tag); await page.keyboard.press('Escape');
     await page.close();
+    await extraStates({ fresh, snap, click, palette, w, h, tag, model: LOCAL_MODEL, note: (m) => console.log('step failed:', m) });
   }
 }
 await browser.close();
